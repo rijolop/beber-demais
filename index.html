@@ -416,7 +416,38 @@ $('album').onclick=()=>{
  $('shelf').showModal()
 }
 $('shut').onclick=()=>$('shelf').close()
-let attempts,result='',level,drinkIndex,trial=false,held=null,pathPoints=[],bottomY,topY,tolerance,progress=0,penalty=0,peak=0,flip=1,roundKey
+let attempts,maxAttempts=3,result='',level,drinkIndex,trial=false,held=null,pathPoints=[],bottomY,topY,tolerance,progress=0,penalty=0,peak=0,flip=1,roundKey,drunkAnim,drunkTime=0
+const drunkK=l=>Math.min(1,l/7)
+const drunkLabel=l=>l>=5?'¡Voy doblado!':l>=3?'Mareado':l>=1?'Puntillo':'Sereno'
+const drunkTip=l=>l>=5?'¡Pulso loco y 2 intentos! Sigue la línea.':l>=3?'¡Visión doble! No te fíes del fantasma.':l>=1?'¡Un poco de balanceo! Mantén el pulso.':'Arrastra desde la flecha ↑ hasta la estrella.'
+const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion:reduce)').matches
+const hearts=()=>'♥ '.repeat(attempts)+'♡ '.repeat(Math.max(0,maxAttempts-attempts))
+function stopDrunk(){
+ cancelAnimationFrame(drunkAnim);drunkAnim=0
+ $('scene').style.transform='';$('scene').style.filter=''
+}
+function startDrunk(){
+ stopDrunk()
+ if(level<1||reducedMotion())return
+ const k=drunkK(level),t0=performance.now()
+ function tick(now){
+  if(!playing||result){stopDrunk();return}
+  drunkTime=(now-t0)/1000
+  const rot=Math.sin(drunkTime*(1.6+k*2.2))*(1.2+5.5*k)
+  const sx=Math.sin(drunkTime*(1.1+k*1.3))*(2+9*k)
+  const sy=Math.cos(drunkTime*(1.5+k*1.5))*(1+5*k)
+  const scale=1.08+.06*k
+  $('scene').style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`
+  if(level>=2){
+   const blur=((level>=3?.9:.35)+1.5*k*(.6+.4*Math.sin(drunkTime*2.1))).toFixed(2)
+   const hue=(Math.sin(drunkTime*1.3)*14*k).toFixed(1)
+   $('scene').style.filter=`blur(${blur}px) hue-rotate(${hue}deg)`
+  }
+  if(held!==null)moveGlass(glassX,glassY)
+  drunkAnim=requestAnimationFrame(tick)
+ }
+ drunkAnim=requestAnimationFrame(tick)
+}
 function resize(){
  W=Math.round(H*root.clientWidth/root.clientHeight)
  c.canvas.width=W*3;c.canvas.height=H*3;c.setTransform(3,0,0,3,0,0);town()
@@ -430,8 +461,9 @@ new ResizeObserver(()=>{
 function startGame(sample){
  trial=Number.isInteger(sample)
  if(!trial&&(!selected||done.has(selected.id)||gps&&!ready())){render();return}
- playing=true;result='';win=false;attempts=3;held=null
+ playing=true;result='';win=false;held=null;drunkTime=0
  level=trial?sample:done.size
+ maxAttempts=level>=4?2:3;attempts=maxAttempts
  roundKey=trial?'':(gps?'gps:':'demo:')+selected.id
  drinkIndex=trial?sample:(rolls[roundKey]??=drawDrink())
  persistDrinks()
@@ -442,12 +474,12 @@ function startGame(sample){
  $('venue').textContent=name
  $('bottle').innerHTML=art(drinkIndex,true)
  $('fight').classList.remove('pouring')
- $('tries').textContent='♥ ♥ ♥ · Nivel '+(level+1)
- $('tip').textContent='Arrastra desde la flecha ↑ hasta la estrella.'
- tone(520);resize()
+ $('tries').textContent=hearts()+'· '+drunkLabel(level)+' · Copa '+(level+1)
+ $('tip').textContent=drunkTip(level)
+ tone(520);resize();startDrunk()
 }
 function layoutTrail(){
- const w=root.clientWidth,h=root.clientHeight,k=level/(level+5)
+ const w=root.clientWidth,h=root.clientHeight,k=drunkK(level)
  hand.style.width=w+'px';hand.style.height=h+'px'
  const density=Math.min(2,window.devicePixelRatio||1)
  hand.width=Math.round(w*density);hand.height=Math.round(h*density)
@@ -455,11 +487,12 @@ function layoutTrail(){
  $('trail').setAttribute('viewBox','0 0 '+w+' '+h)
  topY=$('info').offsetTop+$('info').offsetHeight+Math.min(64,h*.1)
  bottomY=h-Math.min(222,Math.max(112,h*.25))
- tolerance=Math.max(13,Math.min(w*.085,h*.055,35)*(1-.55*k))
- const amp=Math.min(w*.34,(bottomY-topY)*.31)*(.52+.48*k)
+ tolerance=Math.max(11,Math.min(w*.085,h*.055,35)*(1-.62*k))
+ const amp=Math.min(w*.35,(bottomY-topY)*.32)*(.52+.48*k)
  pathPoints=Array.from({length:121},(_,j)=>{
-  const t=j/120,angle=t*(1.9+2.6*k)*Math.PI
-  return [w/2+flip*amp*(.66+.34*t)*Math.sin(angle),bottomY-(bottomY-topY)*t]
+  const t=j/120,angle=t*(1.9+3.8*k)*Math.PI
+  const wobble=level>=2?.22*k*Math.sin(t*(5+4*k)*Math.PI):0
+  return [w/2+flip*amp*(.66+.34*t)*(Math.sin(angle)+wobble),bottomY-(bottomY-topY)*t]
  })
  const d='M'+pathPoints.join(' L')
  for(const id of ['rim','lane','guide'])$(id).setAttribute('d',d)
@@ -473,13 +506,13 @@ const hand=$('vessel'),ctx=hand.getContext('2d')
 let pouring,glassX,glassY
 const clamp=v=>Math.min(1,Math.max(0,v))
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
-function drawHand(x,y,angle=0,zoom=1,drain=0,flow=0,time=0){
+function drawHand(x,y,angle=0,zoom=1,drain=0,flow=0,time=0,clear=true){
  const g=ctx,w=root.clientWidth,h=root.clientHeight,k=drinkIndex%4
  const scale=Math.min(w/375,h/770,1.3)*zoom
  const [r,depth,grip,handX,head]=[[29,112,62,46,16],[29,78,101,0,29],[31,112,78,16,48],[18,96,113,0,14]][k]
  const liquid=drinks[drinkIndex][3],edge=drinkIndex>=4?'#ffe195':'#dbfaff'
  const outline='#4c2133'
- g.clearRect(0,0,w,h)
+ if(clear)g.clearRect(0,0,w,h)
  function path(d,f,s,b=1){
   const p=new Path2D(d)
   if(f){g.fillStyle=f;g.fill(p)}
@@ -615,19 +648,30 @@ function pour(){
 function moveGlass(x,y){
  glassX=x;glassY=y
  $('grip').style.left=x+'px';$('grip').style.top=y+'px'
- drawHand(x,y,Math.sin(progress*11)*.08,1,0,0,0)
+ const k=drunkK(level),active=held!==null&&!result&&!reducedMotion()
+ const wx=active?Math.sin(drunkTime*4.2)*(2+6*k):0
+ const wy=active?Math.cos(drunkTime*3.6)*(1+3.5*k):0
+ const angle=Math.sin(progress*11)*.08+(active?Math.sin(drunkTime*3.1)*.18*k:0)
+ ctx.clearRect(0,0,root.clientWidth,root.clientHeight)
+ if(active&&level>=3){
+  const gx=Math.cos(drunkTime*2.3)*(12+20*k),gy=Math.sin(drunkTime*1.9)*(4+9*k)
+  ctx.save();ctx.globalAlpha=.34
+  drawHand(x+gx,y+gy,angle-.09,1,0,0,0,false)
+  ctx.restore()
+ }
+ drawHand(x+wx,y+wy,angle,1,0,0,0,false)
  $('progress').setAttribute('d','M'+pathPoints.slice(0,1+Math.floor(progress*120)).join(' L'))
 }
 function resetTrace(){progress=penalty=peak=0;moveGlass(...pathPoints[0])}
 function miss(){
  held=null;attempts--;tone(125);navigator.vibrate?.(45)
- $('tries').textContent='♥ '.repeat(attempts)+'♡ '.repeat(3-attempts)+'· Nivel '+(level+1)
+ $('tries').textContent=hearts()+'· '+drunkLabel(level)+' · Copa '+(level+1)
  $('tip').textContent=attempts?'Vuelve a empezar desde la copa. No levantes el dedo.':'Se acabaron los intentos.'
  resetTrace()
- if(!attempts){result='loss';$('again').hidden=false;$('again').textContent='Reintentar'}
+ if(!attempts){stopDrunk();result='loss';$('again').hidden=false;$('again').textContent='Reintentar'}
 }
 function won(){
- result='win';held=null
+ stopDrunk();result='win';held=null
  if(!trial){
   done.add(selected.id);save()
   collection[drinkIndex]=(collection[drinkIndex]||0)+1
@@ -689,7 +733,7 @@ $('trail').onpointermove=trace
 $('trail').onpointerup=e=>{trace(e);if(held===e.pointerId)miss()}
 $('trail').onpointercancel=$('trail').onlostpointercapture=e=>{if(held===e.pointerId&&e.target===$('trail'))miss()}
 function leave(){
- cancelAnimationFrame(pouring)
+ cancelAnimationFrame(pouring);stopDrunk()
  held=null;playing=false;$('fight').hidden=true
  const advance=!trial&&selected&&done.has(selected.id)&&bars.some(b=>!done.has(b.id))
  trial=false
