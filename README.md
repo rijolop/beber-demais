@@ -25,3 +25,9 @@ Abre `http://localhost:8000`. El GPS solo funciona en `localhost` o con HTTPS.
 No hace falta ninguna clave. Fuera de España se usa el callejero de OpenStreetMap.
 
 La ubicación no se guarda. A Overpass se envía redondeada a unos 100 m; los servidores de mapas pueden deducir la zona por las imágenes que se piden.
+
+## Vista 3D
+
+MapLibre GL JS y el estilo Liberty de [OpenFreeMap](https://openfreemap.org/) representan los edificios con datos de OpenMapTiles y OpenStreetMap. Las alturas pueden ser estimadas. Arrastra con dos dedos para cambiar la inclinación y gira para orientar la cámara. Toca «Volver a 2D» para usar la fotografía aérea o el callejero. Si no hay WebGL, se conserva la vista 2D. La carga de los mapas revela la zona visible a sus proveedores.
+
+La acción de GitHub Pages publica únicamente index.html cuando cambia main.
