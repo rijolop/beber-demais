@@ -64,6 +64,8 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 #world .maplibregl-marker{z-index:1}
 #world .maplibregl-marker:has(.hero){z-index:2}
 #scene{image-rendering:auto}
+#mapsLink{color:#86e8d1}#lookup{margin-bottom:10px;font-size:13px}#rename{padding:7px 12px}
+#alias{user-select:text;font:16px system-ui;width:100%;margin:12px 0;padding:12px;border-radius:10px;border:none}
 </style>
 <main>
 <canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div><div id="world" hidden></div>
@@ -73,9 +75,11 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 <footer>
 <div class="row"><small id="tag">Ruta de práctica</small><span id="count"></span></div>
 <h2 id="name"></h2><p id="message" aria-live="polite"></p>
-<div class="row"><button id="go" class="gold"></button><button id="next">Otro bar</button></div>
+<div class="row" id="lookup" hidden><a id="mapsLink" target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a><button id="rename">Poner nombre</button></div>
+<div class="row"><button id="go"  class="gold"></button><button id="next">Otro bar</button></div>
 </footer>
-<section id="fight" hidden>
+<dialog id="editName"><form method="dialog"><label>Nombre del bar<input id="alias" maxlength="70" autocomplete="off"></label><p>Solo se guarda en este dispositivo. Deja el campo vacío para quitar tu nombre personalizado.</p><div class="row"><button value="save" class="gold">Guardar</button><button value="cancel">Cancelar</button></div></form></dialog>
+<section id="fight"  hidden>
 <canvas id="scene"></canvas><button id="target" aria-label="Acertar la copa"></button>
 <div id="info"><button id="close" aria-label="Volver al mapa">✕</button><small id="stage"></small><h2 id="venue"></h2><div id="tries"></div></div>
 <div id="hint" aria-live="polite"><span id="tip"></span><button class="gold" id="again" hidden></button></div>
@@ -202,6 +206,11 @@ function render(){
  update()
 }
 function update(){
+ $('lookup').hidden=!(gps&&selected?.unknown)
+ if(!$('lookup').hidden){
+  $('mapsLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(selected.lat+','+selected.lng)
+  $('rename').textContent=selected.alias?'Editar nombre':'Poner nombre'
+ }
  if(gps&&!pos){
  $('tag').textContent='Mapa real · OpenStreetMap'
  $('name').textContent=selected?.name||'Explora tu zona'
@@ -342,6 +351,34 @@ $('street').firstChild.textContent=street||(loading?'Buscando tu calle…':'Call
 // En España muchos bares figuran en OpenStreetMap como restaurante: se reconocen por el nombre o las etiquetas
 const BAR=/\b(bar|tabern\w*|tavern\w*|cervecer\S+|cervexer\S+|mes[oó]n|tasca|bodeg\S+|tapas?|pub|vinoteca|vermuter\S+|sidrer\S+|furancho)(?![\wáéíóúñ])/i
 const isBar=({tags:t})=>t.amenity!=='restaurant'||t.bar==='yes'||/tapas/.test(t.cuisine)||BAR.test(t.name)
+// Cada nombre corresponde al mismo objeto OSM. No se asigna el negocio más cercano.
+function resolveBar(e){
+ const t=e.tags,point=e.center||e,id=e.type+e.id
+ const keys=['name','name:es','name:gl','name:ca','name:eu','official_name','loc_name','short_name','alt_name','brand','name:en']
+ const title=keys.map(k=>t[k]?.trim()).find(v=>v&&!/^(bar|pub|bar sin nombre|sin nombre|unknown|no name|cafetería)$/i.test(v))
+ const address=[t['addr:street']||t['addr:place'],t['addr:housenumber']].filter(Boolean).join(' ')
+ let alias
+ try{alias=localStorage.getItem('alias:'+id)}catch{}
+ const type={pub:'Pub',cafe:'Cafetería',nightclub:'Discoteca',restaurant:'Restaurante'}[t.amenity]||'Bar'
+ const fallback=address?type+' · '+address:type+' #'+id.slice(-5)
+ return {id,lat:point.lat,lng:point.lon,name:title||alias||fallback,unknown:!title,alias,fallback}
+}
+let editing
+$('rename').onclick=()=>{
+ editing=selected
+ $('editName').returnValue='';$('alias').value=editing.alias||''
+ $('editName').showModal()
+}
+$('editName').onclose=()=>{
+ if($('editName').returnValue!=='save'||!editing)return
+ let value=$('alias').value.trim()
+ try{if(value)localStorage.setItem('alias:'+editing.id,value)
+ else localStorage.removeItem('alias:'+editing.id)}catch{}
+ editing.alias=value
+ editing.name=value||editing.fallback
+ render()
+}
+
 async function search(p){
  let id=session;loading=true;attempt=Date.now();error='';coverage(p,id)
  try{
@@ -351,7 +388,7 @@ async function search(p){
  let found=await overpass(query,id)
  if(id!==session||playing||pos&&dist(p,pos)>450)return
  origin=p;streets=found.filter(e=>e.geometry&&e.tags.highway).map(e=>({name:e.tags.name,points:e.geometry.map(q=>({lat:q.lat,lng:q.lon}))}));street=null
- bars=found.filter(e=>!e.geometry&&isBar(e)).map(e=>({id:e.type+e.id,lat:(e.center||e).lat,lng:(e.center||e).lon,name:e.tags.name||'Bar sin nombre'})).sort((a,b)=>dist(p,a)-dist(p,b))
+ bars=found.filter(e=>!e.geometry&&isBar(e)).map(resolveBar).sort((a,b)=>dist(p,a)-dist(p,b))
  selected=bars.find(b=>!done.has(b.id))||bars[0];render()
  }catch{if(id===session)error='Error al consultar bares. Reintento automático en 30 s.'}
  finally{if(id===session){loading=false;attempt=Date.now();whereAmI();update()}}
