@@ -185,9 +185,13 @@ function badge(b){
  el.onclick=e=>{e.stopPropagation();if(busy||playing)return;selected=b;render()}
  return el
 }
+// Los bares que no caben con su cartel se dibujan como un punto que también se puede tocar
+function dot(b){
+ L.circleMarker(b,{renderer:dots,radius:8,weight:2,color:'#33214f',fillColor:done.has(b.id)?'#63f6ca':'#ffb83d',fillOpacity:1}).on('click',()=>{if(busy||playing)return;selected=b;render()}).addTo(layer)
+}
 function drawPins(){
  place3D()
- if(gps){if(!layer)return;layer.clearLayers();let placed=[];for(let b of [selected,...bars].filter(Boolean)){let pt=map.latLngToLayerPoint(b);if(placed.some(q=>Math.abs(pt.x-q.x)<85&&Math.abs(pt.y-q.y)<78))continue;placed.push(pt);L.marker(b,{icon:L.divIcon({html:badge(b),className:'place',iconSize:[0,0]})}).addTo(layer)}return}
+ if(gps){if(!layer)return;layer.clearLayers();let placed=[];for(let b of new Set([selected,...bars].filter(Boolean))){let pt=map.latLngToLayerPoint(b);if(placed.some(q=>Math.abs(pt.x-q.x)<85&&Math.abs(pt.y-q.y)<78)){dot(b);continue}placed.push(pt);L.marker(b,{icon:L.divIcon({html:badge(b),className:'place',iconSize:[0,0]})}).addTo(layer)}return}
  let hero=$('pins').querySelector('.hero')
  if(!hero){$('pins').innerHTML=fox;hero=$('pins').firstChild;hero.style.left='49%';hero.style.top='53%'}
  $('pins').querySelectorAll('button').forEach(e=>e.remove())
@@ -278,7 +282,7 @@ $('close').onclick=leave
 $('again').onclick=()=>{if(result==='loss'&&(!gps||ready()))startGame();else leave()}
 let follow=true,streets=[],street=null,line,layers,covered=true,aerial=true,leaflet
 try{aerial=localStorage.getItem('vista')!=='calles'}catch{}
-let map,layer,player,watch,pos,origin,anchor,since,latest,loading=false,error='',attempt=0,announced='',timer
+let map,layer,dots,player,watch,pos,origin,anchor,since,latest,loading=false,error='',attempt=0,announced='',timer
 const dist=(a,b)=>Math.hypot((a.lat-b.lat)*111195,(a.lng-b.lng)*111195*Math.cos(a.lat*Math.PI/180))
 function fresh(){return pos&&Date.now()-pos.timestamp<15000&&pos.acc<=35}
 function ready(){return fresh()&&selected&&dist(pos,selected)<=35&&Date.now()-since>=5000&&pos.speed<=.8}
@@ -344,6 +348,9 @@ line.setLatLngs(best?streets.filter(s=>s.name===best).map(s=>s.points):[])
 }
 $('street').firstChild.textContent=street||(loading?'Buscando tu calle…':'Calle sin identificar')
 }
+// En España muchos bares figuran en OpenStreetMap como restaurante: se reconocen por el nombre o las etiquetas
+const BAR=/\b(bar|tabern\w*|tavern\w*|cervecer\S+|cervexer\S+|mes[oó]n|tasca|bodeg\S+|tapas?|pub|vinoteca|vermuter\S+|sidrer\S+|furancho)(?![\wáéíóúñ])/i
+const isBar=({tags:t})=>t.amenity!=='restaurant'||t.bar==='yes'||/tapas/.test(t.cuisine)||BAR.test(t.name)
 // Cada nombre corresponde al mismo objeto OSM. No se asigna el negocio más cercano.
 function resolveBar(e){
  const t=e.tags,point=e.center||e,id=e.type+e.id
@@ -352,7 +359,7 @@ function resolveBar(e){
  const address=[t['addr:street']||t['addr:place'],t['addr:housenumber']].filter(Boolean).join(' ')
  let alias
  try{alias=localStorage.getItem('alias:'+id)}catch{}
- const type=t.amenity==='pub'?'Pub':'Bar'
+ const type={pub:'Pub',cafe:'Cafetería',nightclub:'Discoteca',restaurant:'Restaurante'}[t.amenity]||'Bar'
  const fallback=address?type+' · '+address:type+' #'+id.slice(-5)
  return {id,lat:point.lat,lng:point.lon,name:title||alias||fallback,unknown:!title,alias,fallback}
 }
@@ -377,11 +384,11 @@ async function search(p){
  try{
  // Se redondea la posición (~100 m) para no enviar la ubicación exacta
  let at=p.lat.toFixed(3)+','+p.lng.toFixed(3)
- let query='[out:json][timeout:15];nwr["amenity"~"^(bar|pub|biergarten)$"](around:900,'+at+');out center tags;way["highway"]["name"](around:600,'+at+');out geom tags;'
+ let query='[out:json][timeout:15];(nwr["amenity"~"^(bar|pub|biergarten|cafe|nightclub)$"](around:900,'+at+');nwr["amenity"="restaurant"]["name"~"bar|tabern|tavern|cerve|mes[oó]n|tasca|bodeg|tapa|pub|vinoteca|vermut|sidrer|furancho",i](around:900,'+at+');nwr["amenity"="restaurant"]["bar"="yes"](around:900,'+at+');nwr["amenity"="restaurant"]["cuisine"~"tapas"](around:900,'+at+'););out center tags;way["highway"]["name"](around:600,'+at+');out geom tags;'
  let found=await overpass(query,id)
  if(id!==session||playing||pos&&dist(p,pos)>450)return
  origin=p;streets=found.filter(e=>e.geometry&&e.tags.highway).map(e=>({name:e.tags.name,points:e.geometry.map(q=>({lat:q.lat,lng:q.lon}))}));street=null
- bars=found.filter(e=>!e.geometry).map(resolveBar).sort((a,b)=>dist(p,a)-dist(p,b))
+ bars=found.filter(e=>!e.geometry&&isBar(e)).map(resolveBar).sort((a,b)=>dist(p,a)-dist(p,b))
  selected=bars.find(b=>!done.has(b.id))||bars[0];render()
  }catch{if(id===session)error='Error al consultar bares. Reintento automático en 30 s.'}
  finally{if(id===session){loading=false;attempt=Date.now();whereAmI();update()}}
@@ -433,7 +440,7 @@ calles:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,
 layers.foto.on('tileerror',()=>{if(id===session&&aerial){aerial=false;showLayer()}})
 showLayer();$('tools').hidden=false;whereAmI()
 line=L.polyline([],{color:'#ffda56',weight:14,opacity:.45,interactive:false}).addTo(map)
- layer=L.layerGroup().addTo(map);map.on('zoomend',drawPins);map.on('dragstart',()=>follow=false)
+ dots=L.canvas({tolerance:8});layer=L.layerGroup().addTo(map);map.on('zoomend',drawPins);map.on('dragstart',()=>follow=false)
  player=L.marker([0,0],{icon:L.divIcon({html:fox,className:'place',iconSize:[0,0]}),interactive:false}).addTo(map)
  update()
  $('three').disabled=false
@@ -474,7 +481,7 @@ function place3D(){
  let bottom=$('go').closest('footer').offsetTop
  for(let m of markers)m.remove()
  markers=[]
- const used=[]
+ const used=[],signed=new Set()
  if(pos){
   if(!model){
    let el=document.createElement('div');el.innerHTML=fox;el.style.pointerEvents='none'
@@ -482,17 +489,19 @@ function place3D(){
   }
   model.setLngLat(coord(pos));used.push(world.project(coord(pos)))
  }else if(model){model.remove();model=null}
- for(let b of [selected,...bars].filter(Boolean)){
+ for(let b of new Set([selected,...bars].filter(Boolean))){
   let pt=world.project(coord(b))
   if(pt.x<22||pt.y<185||pt.x>root.clientWidth-22||pt.y>bottom)continue
   if(markers.length>=10)break
   if(used.some(q=>Math.abs(pt.x-q.x)<87&&Math.abs(pt.y-q.y)<85)&&b!==selected)continue
-  used.push(pt)
+  used.push(pt);signed.add(b.id)
   let el=document.createElement('div'),pin=badge(b)
   if(pos&&pt.dist(world.project(coord(pos)))<100)pin.style.marginTop='-83px'
   el.append(pin)
   markers.push(new maplibregl.Marker({element:el}).setLngLat(coord(b)).addTo(world))
  }
+ // El resto de bares se ve como puntos, para que no desaparezca ninguno
+ world.getSource('bar-dots')?.setData({type:'FeatureCollection',features:bars.filter(b=>!signed.has(b.id)).map(b=>({type:'Feature',properties:{id:b.id,done:done.has(b.id)},geometry:{type:'Point',coordinates:coord(b)}}))})
  markStreet()
 }
 function markStreet(){
@@ -534,6 +543,14 @@ async function start3D(){
   }
   view.addSource('current-street',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
   view.addLayer({id:'route-highlight',type:'line',source:'current-street',paint:{'line-color':'#17bfa2','line-width':9,'line-opacity':.75}})
+  view.addSource('bar-dots',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+  view.addLayer({id:'bar-dots',type:'circle',source:'bar-dots',paint:{'circle-radius':7,'circle-color':['case',['get','done'],'#63f6ca','#ffb83d'],'circle-stroke-width':2,'circle-stroke-color':'#33214f'}})
+  view.on('click',({point:q})=>{
+   if(busy||playing)return
+   let near=view.queryRenderedFeatures([[q.x-12,q.y-12],[q.x+12,q.y+12]],{layers:['bar-dots']}).map(f=>bars.find(b=>b.id===f.properties.id)).filter(Boolean)
+   let far=b=>view.project(coord(b)).dist(q)
+   if(near.length){selected=near.sort((a,b)=>far(a)-far(b))[0];render()}
+  })
   place3D()
  })
  }catch(e){if(id===session){flat();$('three').textContent='Reintentar 3D'}}
