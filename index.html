@@ -35,7 +35,7 @@ p{margin:6px 0 13px;color:#d4d0eb;font-size:14px;line-height:1.35}
 #target{position:absolute;border:3px dashed #fff8cc;box-shadow:0 0 14px #ffe56488,inset 0 0 16px #ffae3566;border-radius:50%;transform:translate(-50%,-50%);background:transparent;padding:0}
 #close{float:right}#again{margin-top:10px;width:100%}
 dialog{background:#201c3a;color:white;border:1px solid #9580cc;border-radius:25px;max-width:min(360px,92vw);padding:24px}dialog::backdrop{background:#08031ed9}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(190deg) saturate(1.7) brightness(1.45)}
+.leaflet-top.leaflet-right{top:80px} #map{background:#242442} .leaflet-container .pin svg{max-width:none}
 .leaflet-marker-icon .pin{transform:translate(-50%,-100%)}
 @media(max-height:560px){footer{padding:9px;bottom:12px}h2{font-size:18px}p{margin:3px;font-size:12px}header{top:6px}#info,#hint{padding:6px}#info{top:1%}#hint{bottom:1%}.pin svg{width:35px}}
 </style>
@@ -122,7 +122,7 @@ function badge(b){
  return el
 }
 function drawPins(){
- if(gps){if(!layer)return;layer.clearLayers();for(let b of bars)L.marker(b,{icon:L.divIcon({html:badge(b),className:'place',iconSize:[0,0]})}).addTo(layer);return}
+ if(gps){if(!layer)return;layer.clearLayers();let placed=[];for(let b of [selected,...bars].filter(Boolean)){let pt=map.latLngToLayerPoint(b);if(placed.some(q=>Math.abs(pt.x-q.x)<85&&Math.abs(pt.y-q.y)<78))continue;placed.push(pt);L.marker(b,{icon:L.divIcon({html:badge(b),className:'place',iconSize:[0,0]})}).addTo(layer)}return}
  let hero=$('pins').querySelector('.hero')
  if(!hero){$('pins').innerHTML=fox;hero=$('pins').firstChild;hero.style.left='49%';hero.style.top='53%'}
  $('pins').querySelectorAll('button').forEach(e=>e.remove())
@@ -130,23 +130,32 @@ function drawPins(){
 }
 function render(){
  drawPins()
- $('mode').textContent=gps?'Práctica':'◎ Usar GPS'
+ $('mode').textContent=gps?'Práctica':'◎ Mapa real'
  $('tag').textContent=gps?'Ruta GPS':'Ruta de práctica'
  $('count').textContent=done.size+(gps?'':' / 6')+' bares'
  $('next').disabled=busy||bars.length<2;$('mode').disabled=busy
  update()
 }
 function update(){
+ if(gps&&!pos){
+ $('tag').textContent='Mapa real · OpenStreetMap'
+ $('name').textContent=selected?.name||'Explora tu zona'
+ $('message').textContent=error||(loading?'Buscando bares…':watch!=null?'Esperando la ubicación del móvil…':origin?bars.length+' bares en esta zona. Activa el GPS para jugar.':'Activa el GPS para localizarte o mueve el mapa y busca bares.')
+ $('go').textContent='◎ Activar GPS';$('go').disabled=!layer
+ $('next').textContent='Buscar aquí';$('next').disabled=!layer||loading
+ return
+ }
+ $('next').textContent='Otro bar';$('next').disabled=busy||bars.length<2
  let b=selected,ok=b&&done.has(b.id),finished=!gps&&done.size===6
  $('name').textContent=finished?'¡Ruta completada!':b?b.name:'Bares cercanos'
  $('message').textContent=finished?'Has acertado las seis copas virtuales.':busy?'Llegando al bar…':ok?'Bar superado. Elige otra copa en el mapa.':gps?gpsMessage():'Elige un bar ficticio y toca la copa en movimiento.'
  $('go').disabled=busy||(!finished&&(!b||ok||(gps&&!ready())))
  $('go').textContent=finished?'Nueva partida':gps?'Jugar aquí':'Ir al bar  →'
 }
-$('next').onclick=()=>{let start=bars.indexOf(selected);for(let i=1;i<=bars.length;i++){selected=bars[(start+i)%bars.length];if(!done.has(selected.id))break}if(gps)map.panTo(selected);render()}
+$('next').onclick=()=>{if(gps&&!pos){let point=map.getCenter();map.setView(point,Math.max(16,map.getZoom()));search(point);update();return}let start=bars.indexOf(selected);for(let i=1;i<=bars.length;i++){selected=bars[(start+i)%bars.length];if(!done.has(selected.id))break}if(gps)map.panTo(selected);render()}
 $('go').onclick=()=>{
  audioStart()
- if(gps){if(ready())startGame();return}
+ if(gps){if(!pos)$('privacy').showModal();else if(ready())startGame();return}
  if(done.size===6){done.clear();save();selected=demo[0];$('pins').replaceChildren();render();return}
  busy=true;render();let hero=$('pins').querySelector('.hero')
  hero.style.left=selected.x+'%';hero.style.top=(selected.y+8)+'%'
@@ -215,11 +224,11 @@ async function search(p){
  let response=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),{signal:AbortSignal.timeout(22000)})
  if(!response.ok)throw Error()
  let data=await response.json()
- if(id!==session||playing)return
+ if(id!==session||playing||pos&&dist(p,pos)>450)return
  origin=p;bars=data.elements.map(e=>({id:e.type+e.id,lat:(e.center||e).lat,lng:(e.center||e).lon,name:e.tags.name||'Bar sin nombre'})).sort((a,b)=>dist(p,a)-dist(p,b))
  selected=bars.find(b=>!done.has(b.id))||bars[0];render()
  }catch{if(id===session)error='Error al consultar bares. Reintento automático en 30 s.'}
- finally{if(id===session)loading=false}
+ finally{if(id===session){loading=false;update()}}
 }
 function check(){
  if(!gps)return
@@ -236,31 +245,39 @@ function check(){
 function locate({coords:q}){
  const timestamp=Date.now()
  let p={lat:q.latitude,lng:q.longitude,acc:q.accuracy,speed:q.speed||0,timestamp}
- if(!pos)map.setView(p,17)
+ if(!pos){map.setView(p,17);origin=null;attempt=0;bars=[];selected=null;error='';render()}
  if(!fresh()||!anchor||dist(anchor,p)>9||p.speed>.8||p.acc>35){since=timestamp;anchor=p}
  latest=timestamp;pos=p;player.setLatLng(p);if(!map.getBounds().contains(p))map.panTo(p)
  check()
 }
 $('mode').onclick=()=>{
- if(!gps){$('privacy').showModal();return}
+ if(!gps){openMap();return}
  gps=false;session++;clearInterval(timer);if(watch!=null)navigator.geolocation.clearWatch(watch)
  map?.remove();map=layer=pos=origin=anchor=null;loading=false;error=announced='';attempt=0
  $('map').hidden=true;$('pins').hidden=false;bars=demo;load();selected=bars.find(b=>!done.has(b.id))||bars[0];render()
 }
 $('cancel').onclick=()=>$('privacy').close()
-$('accept').onclick=async()=>{
- $('privacy').close();audioStart();gps=true;let id=++session;bars=[];selected=null;load()
+async function openMap(){
+ gps=true;watch=null;let id=++session;bars=[];selected=null;load()
  $('map').hidden=false;$('pins').hidden=true;render()
  try{
  if(!window.L)await new Promise((ok,fail)=>{
  let css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(css)
  let js=document.createElement('script');js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';js.onload=ok;js.onerror=fail;document.head.append(js)})
  if(id!==session)return
- map=L.map('map',{zoomControl:false,attributionControl:false}).setView([40,-4],5)
+ map=L.map('map',{zoomControl:false,attributionControl:false}).setView([40.4168,-3.7038],16)
  L.control.attribution({position:'topright',prefix:false}).addTo(map)
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)
- layer=L.layerGroup().addTo(map)
+ layer=L.layerGroup().addTo(map);map.on('zoomend',drawPins)
  player=L.marker([0,0],{icon:L.divIcon({html:fox,className:'place',iconSize:[0,0]}),interactive:false}).addTo(map)
+ update()
+ }catch{if(id===session){error='No se pudo iniciar el mapa. Comprueba tu conexión.';update()}}
+}
+$('accept').onclick=()=>{
+ $('privacy').close();audioStart()
+ if(!navigator.geolocation){error='GPS no disponible en este navegador.';update();return}
+ let id=session;error='';clearInterval(timer)
+ if(watch!=null)navigator.geolocation.clearWatch(watch)
  watch=navigator.geolocation.watchPosition(l=>{if(id===session)locate(l)},()=>{if(id===session){pos=null;error='Sin ubicación. Revisa los permisos GPS y vuelve a entrar.';check()}},{enableHighAccuracy:true,maximumAge:0,timeout:20000})
  let pending=false
  timer=setInterval(()=>{
@@ -270,7 +287,7 @@ $('accept').onclick=async()=>{
  navigator.geolocation.getCurrentPosition(l=>{pending=false;if(id===session)locate(l)},()=>{pending=false},{maximumAge:0,enableHighAccuracy:true,timeout:10000})
  }
  },500)
- }catch{if(id===session){error='No se pudo iniciar el mapa. Comprueba tu conexión.';update()}}
+ update()
 }
-resize();load();selected=bars.find(b=>!done.has(b.id))||bars[0];render()
+resize();openMap()
 </script></html>
