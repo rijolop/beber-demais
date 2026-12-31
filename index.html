@@ -47,20 +47,25 @@ dialog{background:#201c3a;color:white;border:1px solid #9580cc;border-radius:25p
 #credit{position:absolute;right:0;bottom:0;background:#fff;color:#272334;z-index:2;padding:2px 6px;font-size:10px}
 #credit a{color:inherit}
 #world .pin{font:800 13px system-ui}
-#world .hero{filter:drop-shadow(0 6px 6px #38233a6b)}
+#world .hero{filter:drop-shadow(0 8px 8px #180c2c99)}
 #world .hero:before{animation:pulse 2.2s ease-out infinite}
-@keyframes pulse{from{scale:.6}to{scale:1.55;opacity:.1}}
+#world .hero.walking svg{animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{from{translate:0 0;rotate:-2deg}to{translate:0 -5px;rotate:2deg}}
+@keyframes pulse{from{scale:.55;opacity:.9}to{scale:1.7;opacity:.05}}
 #tools{top:84px}#tools button{box-shadow:0 3px 12px #23112f45}
 #tools #three{background:#236256}
+#tools #goCam.active{background:#5d38c7;border-color:#bba2ff}
 footer{backdrop-filter:blur(14px);background:#181630ed}
 #target{border:3px solid white;box-shadow:0 0 0 5px #53f5c382,0 0 20px #49ffd9}
+#world .pin.selected:before{content:'';position:absolute;left:50%;bottom:24px;width:28px;height:130px;transform:translateX(-50%);background:linear-gradient(to top,#ffe27a88,#59ffd633 55%,transparent);border-radius:14px;pointer-events:none;z-index:-1;filter:blur(3px);animation:beam 2.4s ease-in-out infinite alternate}
+@keyframes beam{from{opacity:.55;height:110px}to{opacity:.95;height:145px}}
 #world .pin.selected svg{animation:float 2s ease-in-out infinite}
 @keyframes float{50%{translate:0 -6px}}
-@media(prefers-reduced-motion:reduce){#world .hero:before,#world .pin.selected svg{animation:none}}
+@media(prefers-reduced-motion:reduce){#world .hero:before,#world .hero.walking svg,#world .pin.selected svg,#world .pin.selected:before{animation:none}}
 #world .pin:not(.selected) svg{width:37px}
 #world .pin:not(.selected) span{display:none}
 #world .pin:not(.selected){padding:4px}
-#world.loaded:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#23184485,transparent 24%,transparent 72%,#14213b5e)}
+#world.loaded:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1a113b99,transparent 26%,transparent 74%,#0f1b336b)}
 #world .maplibregl-marker{z-index:1}
 #world .maplibregl-marker:has(.hero){z-index:2}
 #scene{image-rendering:auto}
@@ -89,7 +94,7 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 <canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div><div id="world" hidden></div>
 <div id="credit" hidden><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Bares: <a href="https://overturemaps.org/">Overture Maps</a></div>
 <header><div class="logo">BEBER<br><em>DEMAIS</em></div><button id="mode">◎ Usar GPS</button><button id="avatarBtn" aria-label="Personalizar avatar" title="Personalizar avatar"></button><button id="sound" aria-label="Cambiar sonido">♪</button></header>
-<div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
+<div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="goCam" hidden title="Seguir tu posición con cámara inclinada">🧭 Vista GO</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
 <footer>
 <div class="row"><small id="tag">Ruta de práctica</small><span id="count"></span></div>
 <h2 id="name"></h2><p id="message" aria-live="polite"></p>
@@ -622,12 +627,18 @@ function check(){
  }
  update()
 }
+let heading=null,lastPos=null
 function locate({coords:q}){
  const timestamp=Date.now()
  let p={lat:q.latitude,lng:q.longitude,acc:q.accuracy,speed:q.speed||0,timestamp}
- if(!pos){map.setView(p,18);fly(p,17);follow=true;origin=null;attempt=0;bars=[];selected=null;error='';render()}
+ if(Number.isFinite(q.heading))heading=q.heading
+ else if(lastPos&&dist(lastPos,p)>2)heading=(Math.atan2(east(lastPos,p),north(lastPos,p))*180/Math.PI+360)%360
+ lastPos=p
+ if(!pos){map.setView(p,18);fly(p,goCam?18:17);follow=true;origin=null;attempt=0;bars=[];selected=null;error='';render()}
  if(!fresh()||!anchor||dist(anchor,p)>9||p.speed>.8||p.acc>35){since=timestamp;anchor=p}
- latest=timestamp;pos=p;player.setLatLng(p);if(follow&&!playing){map.panTo(p);fly(p,world&&world.getZoom()<16?17:null)};if(world){if(model)model.setLngLat(coord(p));else place3D()}
+ latest=timestamp;pos=p;player.setLatLng(p)
+ if(follow&&!playing){map.panTo(p);fly(p,world&&world.getZoom()<16?(goCam?18:17):null)}
+ if(world){if(model){model.setLngLat(coord(p));model.getElement().querySelector('.hero')?.classList.toggle('walking',p.speed>.6);updateOverlay3D()}else place3D()}
  check();whereAmI()
 }
 $('mode').onclick=()=>{
@@ -680,8 +691,26 @@ $('accept').onclick=()=>{
  },500)
  update()
 }
-let world=null,model=null,markers=[],loadingGL,buildingTimer
+let world=null,model=null,markers=[],loadingGL,buildingTimer,goCam=true
 const coord=p=>[p.lng,p.lat]
+const EMPTY_FC={type:'FeatureCollection',features:[]}
+function circleGeoJSON(p,meters,steps=36){
+ let ring=[],dLat=meters/111195,dLng=dLat/Math.cos(p.lat*Math.PI/180)
+ for(let i=0;i<=steps;i++){let a=i/steps*Math.PI*2;ring.push([p.lng+Math.cos(a)*dLng,p.lat+Math.sin(a)*dLat])}
+ return {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ring]}}]}
+}
+function syncGoBtn(){
+ let b=$('goCam');if(!b)return
+ b.hidden=!world
+ b.classList.toggle('active',goCam)
+ b.textContent=goCam?'🧭 Vista GO':'🧭 Vista libre'
+}
+function updateOverlay3D(){
+ if(!world)return
+ world.getSource('player-range')?.setData(pos?circleGeoJSON(pos,35):EMPTY_FC)
+ world.getSource('selected-ring')?.setData(selected?circleGeoJSON(selected,16,28):EMPTY_FC)
+ world.getSource('target-line')?.setData(pos&&selected?{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[coord(pos),coord(selected)]}}]}:EMPTY_FC)
+}
 function flat(){
  clearTimeout(buildingTimer)
  if(world){
@@ -691,7 +720,7 @@ function flat(){
  }
  world=model=null;markers=[]
  $('world').classList.remove('loaded');$('world').hidden=true;$('credit').hidden=true;$('three').textContent='Vista 3D'
- $('map').style.visibility='';$('layer').hidden=false
+ $('map').style.visibility='';$('layer').hidden=false;syncGoBtn()
 }
 function place3D(){
  if(!world)return
@@ -704,7 +733,9 @@ function place3D(){
    let el=document.createElement('div');el.innerHTML=heroHTML();el.style.pointerEvents='none'
    model=new maplibregl.Marker({element:el}).setLngLat(coord(pos)).addTo(world)
   }
-  model.setLngLat(coord(pos));used.push(world.project(coord(pos)))
+  model.setLngLat(coord(pos))
+  model.getElement().querySelector('.hero')?.classList.toggle('walking',pos.speed>.6)
+  used.push(world.project(coord(pos)))
  }else if(model){model.remove();model=null}
  for(let b of new Set([selected,...bars].filter(Boolean))){
   let pt=world.project(coord(b))
@@ -717,8 +748,9 @@ function place3D(){
   el.append(pin)
   markers.push(new maplibregl.Marker({element:el}).setLngLat(coord(b)).addTo(world))
  }
- // El resto de bares se ve como puntos, para que no desaparezca ninguno
+ // El resto de bares se ve como puntos luminosos, para que no desaparezca ninguno
  world.getSource('bar-dots')?.setData({type:'FeatureCollection',features:bars.filter(b=>!signed.has(b.id)).map(b=>({type:'Feature',properties:{id:b.id,done:done.has(b.id)},geometry:{type:'Point',coordinates:coord(b)}}))})
+ updateOverlay3D()
  markStreet()
 }
 function markStreet(){
@@ -727,8 +759,12 @@ function markStreet(){
 }
 function fly(p,zoom){
  if(!world)return
- if(!zoom&&dist(world.getCenter(),p)<3)return
- world.easeTo({center:coord(p),zoom:zoom||world.getZoom(),duration:550})
+ let opts={center:coord(p),zoom:zoom||world.getZoom(),duration:650}
+ if(goCam){
+  opts.pitch=65
+  if(heading!=null&&pos&&pos.speed>.6)opts.bearing=heading
+ }else if(!zoom&&dist(world.getCenter(),p)<3)return
+ world.easeTo(opts)
 }
 async function start3D(){
  let id=session
@@ -738,8 +774,8 @@ async function start3D(){
  await (loadingGL??=Promise.all([asset('link',{rel:'stylesheet',href:lib+'.css'}),asset('script',{src:lib+'.js'})]).catch(e=>{loadingGL=null;throw e}))
  if(id!==session||!gps)return
  $('world').hidden=false
- let view=world=new maplibregl.Map({container:'world',style:'https://tiles.openfreemap.org/styles/liberty',center:coord(map.getCenter()),zoom:Math.max(14,map.getZoom()-1),pitch:57,bearing:-22,maxPitch:70,attributionControl:false,canvasContextAttributes:{antialias:true}})
- $('three').textContent='Volver a 2D';$('layer').hidden=true
+ let view=world=new maplibregl.Map({container:'world',style:'https://tiles.openfreemap.org/styles/liberty',center:coord(map.getCenter()),zoom:Math.max(goCam?17.4:14,map.getZoom()-1),pitch:goCam?65:57,bearing:heading??-22,maxPitch:78,attributionControl:false,canvasContextAttributes:{antialias:true}})
+ $('three').textContent='Volver a 2D';$('layer').hidden=true;syncGoBtn()
  function fallback(){
   if(view!==world)return
   flat();$('three').textContent='Reintentar 3D'
@@ -747,20 +783,30 @@ async function start3D(){
  buildingTimer=setTimeout(()=>{if(view===world&&!$('world').classList.contains('loaded'))fallback()},25000)
  view.on('webglcontextlost',fallback)
  view.on('error',e=>{if(!view.getStyle()&&view===world)fallback()})
- view.on('dragstart',()=>follow=false)
+ view.on('dragstart',()=>{follow=false;goCam=false;syncGoBtn()})
  view.on('moveend',place3D)
  view.on('load',()=>{
   if(view!==world)return
   clearTimeout(buildingTimer)
   $('map').style.visibility='hidden';$('world').classList.add('loaded');$('credit').hidden=false
-  view.setLight({anchor:'map',position:[1.4,195,46],color:'#fff4df',intensity:.53})
+  try{view.setSky({'sky-color':'#1b1542','horizon-color':'#7a3f8c','fog-color':'#2c2057','sky-horizon-blend':.65,'horizon-fog-blend':.55,'fog-ground-blend':.45,'atmosphere-blend':.7})}catch{}
+  view.setLight({anchor:'map',position:[1.4,195,46],color:'#ffe9c2',intensity:.6})
   if(view.getLayer('building-3d')){
-   view.setPaintProperty('building-3d','fill-extrusion-color',['interpolate',['linear'],['get','render_height'],0,'#ffefcc',15,'#edc3a7',35,'#b3c5dc',100,'#92b9cc'])
-   view.setPaintProperty('building-3d','fill-extrusion-opacity',.97)
+   view.setPaintProperty('building-3d','fill-extrusion-color',['interpolate',['linear'],['get','render_height'],0,'#ffebc2',14,'#e3a99c',32,'#8fa6cf',90,'#6384b8'])
+   view.setPaintProperty('building-3d','fill-extrusion-opacity',.95)
   }
-  view.addSource('current-street',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+  view.addSource('player-range',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'player-range-fill',type:'fill',source:'player-range',paint:{'fill-color':'#59ffd6','fill-opacity':.11}})
+  view.addLayer({id:'player-range-line',type:'line',source:'player-range',paint:{'line-color':'#59ffd6','line-width':2.5,'line-opacity':.8,'line-dasharray':[3,2]}})
+  view.addSource('selected-ring',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'selected-ring-fill',type:'fill',source:'selected-ring',paint:{'fill-color':'#ffcf54','fill-opacity':.18}})
+  view.addLayer({id:'selected-ring-line',type:'line',source:'selected-ring',paint:{'line-color':'#ffe899','line-width':2.5,'line-opacity':.9}})
+  view.addSource('current-street',{type:'geojson',data:EMPTY_FC})
   view.addLayer({id:'route-highlight',type:'line',source:'current-street',paint:{'line-color':'#17bfa2','line-width':9,'line-opacity':.75}})
-  view.addSource('bar-dots',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+  view.addSource('target-line',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'target-line',type:'line',source:'target-line',paint:{'line-color':'#ffcf54','line-width':4,'line-opacity':.85,'line-dasharray':[1.5,1.5]}})
+  view.addSource('bar-dots',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'bar-dots-glow',type:'circle',source:'bar-dots',paint:{'circle-radius':14,'circle-color':['case',['get','done'],'#63f6ca','#ffb83d'],'circle-opacity':.28,'circle-blur':.8}})
   view.addLayer({id:'bar-dots',type:'circle',source:'bar-dots',paint:{'circle-radius':7,'circle-color':['case',['get','done'],'#63f6ca','#ffb83d'],'circle-stroke-width':2,'circle-stroke-color':'#33214f'}})
   view.on('click',({point:q})=>{
    if(busy||playing)return
@@ -774,6 +820,15 @@ async function start3D(){
  finally{if(id===session)$('three').disabled=false}
 }
 $('three').onclick=()=>world?flat():start3D()
+$('goCam').onclick=()=>{
+ goCam=!goCam;follow=goCam;syncGoBtn()
+ if(world&&goCam){
+  let p=pos||world.getCenter()
+  world.easeTo({center:coord(p),zoom:18,pitch:65,bearing:heading??world.getBearing(),duration:700})
+ }else if(world){
+  world.easeTo({pitch:45,duration:500})
+ }
+}
 
 resize();openMap()
 </script></html>
