@@ -358,8 +358,63 @@ const carballo={
  node5152420247:[43.2169477,-8.6964006,'Eduardo Pondal, 9','Cafetería Mar'],
  node14039841660:[43.2113577,-8.6918312,'Fomento, 18','Bar Cafetería Tempo'],
  node14532547713:[43.2092674,-8.692511,'Río Anllóns, 14','Mesón Lar A Anduriña'],
- node5149769248:[43.2125165,-8.6899688,'Hórreo, 2'],
- node5157705424:[43.21356,-8.6897681,'Colón, 6']
+ node5149769248:[43.2125165,-8.6899688,'Hórreo, 2','Oito Bar'],
+ node5157705424:[43.21356,-8.6897681,'Colón, 6','Café Colón']
+}
+// Correcciones de nombres de Overture Maps en Carballo (sobreviven al regenerar data/bares con tools/bares.py).
+const carballoNames={
+ 'ae855e631d1b':'A Taberna do Río',
+ 'c7f91ee7afac':'AC Nemeth',
+ '8f66a563a2eb':'A Xamonería',
+ 'a90c4a605c94':'A Xamonería',
+ '3e6586698178':'Bar O Casino',
+ '4b8fae0173c7':'Café Bar 129',
+ 'e103b83d8d2b':'Café Bar Fomento',
+ 'a4180de2b1bb':'Café Bar Infinito',
+ '74d9e2e5edc9':"Café Bar O'Bosque",
+ '365e24f8d322':"Café Bar O'Enxebre",
+ '5434c82c439f':'Café Bar Piscis',
+ '54b8ce4d69a1':'Café Bar Piscis',
+ 'c2322de44254':'Café-Bar L.B.',
+ 'b071975d31a9':'Cafetería Carty',
+ '20d858d2361d':'Cafetería da Ponte',
+ 'f0dd6d35d1c2':'Cafetería El Juzgado',
+ '456e4052366b':'Cafetería Estación',
+ '2271f205a990':'Cafetería Pazo da Cultura',
+ '83d7088c8af6':'Cafetería Mar',
+ '213674b07710':'Cafetaría Palestra',
+ 'd3f452879e6e':'Café Bar Galicia',
+ 'fe18855bb371':'Cervecería A Lenda',
+ '309d6260ac33':'Cervecería San Juan',
+ 'f694e192ac61':'Cervecería Beos Bar de Copas',
+ '3ec56a5b5cfc':'Churrería-Heladería O Larpeiro',
+ 'caad5407fbc8':'Discoteca La Factoría',
+ '20659ec99065':'Dublin Rock Café',
+ '21be61913a38':'Mesón J y C',
+ '3c9ad46fde44':'Mesón do Pulpo',
+ 'fc84f946e8bd':'Mesón Lar A Anduriña',
+ '63ad10d8e9b3':'O Mesón de Carmina',
+ '857d09f6aa3b':'Panem Dulces y Café',
+ '8cc0f68bea36':'Restaurante El Hórreo',
+ '001fbe28b93b':'Taberna O Patacón',
+ '460fe12c9398':'Taberna O Patacón',
+ '1aef38b4a177':'Taberna O Lambón',
+ 'e1c622194cca':"Tasca D'España",
+ '3fb1756b32da':'American',
+ '47ff5b4c0618':'Cervecería Beos',
+ '57430540a8c1':'Caracola Bar',
+ '542b0b0835d7':'Cervecería Beos',
+ '0b65d19c2a8f':"D'Luxe",
+ 'e76046fb8e94':'Dolce & Café',
+ 'b26e7494f31d':'Estrella',
+ '7becdfbb39f6':'Gabbana',
+ '1b411f2cadde':'GOAT',
+ '1c919ef4a5f1':'Goldie Pub',
+ '31ff329edcb9':'Hexagon',
+ '34072b2e739b':'Korner',
+ '72dd58e2a97e':'La Pepita Burger Bar',
+ '328f902788c5':'Sinagoga',
+ '360431afb7e3':'Sinagoga'
 }
 function resolveBar(e){
  const t=e.tags,point=e.center||e,id=e.type+e.id
@@ -405,7 +460,7 @@ async function nearby(p){
   }catch{}
   return []
  }))
- return lists.flat().map(([id,name,lat,lng])=>({id:'ov'+id,name,lat,lng})).filter(b=>dist(p,b)<=900)
+ return lists.flat().map(([id,name,lat,lng])=>({id:'ov'+id,name:carballoNames[id]||name,lat,lng})).filter(b=>dist(p,b)<=900)
 }
 // Nombre sin acentos ni palabras genéricas: «Cafe Bar Piscis» y «Café-Bar PISCIS» son el mismo local
 function nameKey(name){
