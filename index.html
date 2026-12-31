@@ -18,7 +18,7 @@ b{color:#ffda56}small{letter-spacing:3px;color:#ffdf79}p{line-height:1.55;max-wi
 </style>
 <canvas id="scene"></canvas><canvas id="ghost"></canvas>
 <div id="opts"><button id="motion">Vaivén ✓</button><button id="sound">Sonido ✓</button></div>
-<section id="menu"><small>★ 31 DIC · NOCHEVIEJA</small><h1 id="title">MENUDO<br><b>PEDO</b></h1><p id="desc">12 campanadas. Una copa sin fondo. ¿Aguantas en pie hasta medianoche?</p><button class="gold" id="start">▶ JUGAR</button> <button id="gps">◎ BARES GPS</button></section>
+<section id="menu"><small>★ 31 DIC · NOCHEVIEJA</small><h1 id="title">MENUDO<br><b>PEDO</b></h1><p id="desc">12 campanadas. Una copa sin fondo. ¿Aguantas en pie hasta medianoche?</p><button class="gold" id="start">▶ JUGAR</button> <button id="gps">◎ MAPA GPS</button></section>
 <div id="game" hidden><div id="hud">PEDO <span id="level"></span><div id="meter"><div id="fill"></div></div><div id="clock"></div><div id="status"></div></div><div id="bar"><div id="pin"></div></div><div id="controls"><button id="left">◀</button><button class="gold" id="drink">BEBER</button><button id="right">▶</button></div></div>
 <script>
 const $=id=>document.getElementById(id),c=$('scene').getContext('2d'),g=$('ghost').getContext('2d')
@@ -31,6 +31,7 @@ let active=false,soft=false,mute=false,time=0,n=0,x=0,v=0,sip=-1,last=0,keys={},
 function tone(f,d=.25){if(!ac||mute)return;let o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;o.connect(a);a.connect(ac.destination);a.gain.value=.09;a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
 $('sound').onclick=()=>{$('sound').textContent='Sonido '+((mute=!mute)?'×':'✓')}
 $('motion').onclick=()=>{$('motion').textContent='Vaivén '+((soft=!soft)?'×':'✓')}
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)$('motion').click()
 $('start').onclick=()=>{ac??=new AudioContext();ac.resume();active=true;win=false;time=n=x=v=0;sip=-1;$('menu').hidden=true;$('game').hidden=false;tone(660)}
 function drink(){if(!active||time-sip<.72||n>=12)return;sip=time;n++;v+=(Math.random()>.5?1:-1)*.48;tone(185);setTimeout(()=>tone(115),150)}
 $('drink').onpointerdown=drink
@@ -72,85 +73,178 @@ v+=dt*(steer*6+(Math.sin(time*2.7)+.5*Math.sin(time*4.8))*(.5+n*.26)-v*2-x*1.6);
 $('clock').textContent='23:59:'+ (36+Math.floor(time));$('level').textContent=n+'/12';$('fill').style.width=n/12*100+'%';$('pin').style.left='calc('+ (50+x*50)+'% - 5px)'
 $('status').textContent=Math.abs(x)>.67?(x>0?'◀ ¡A la izquierda!':'¡A la derecha! ▶'):n===12?'¡Aguanta!':n>8?'Ves doble':n>4?'Vas torcido':n?'Achispado':'Espacio para beber · ← → equilibrio'
 if(Math.abs(x)>=1||time>=24)end(Math.abs(x)>=1)}
-if(!$('route').hidden)time+=dt;let z=(active||!$('route').hidden)&&!soft?n/12:0
+let gps=!$('route').hidden,z=(active||gps)&&!soft?n/12:0,s=active||gps?Math.sin(Math.PI*Math.min(1,(time-sip)/.72)):0
+if(gps){
+// En el modo GPS el mapa es el fondo: la copa solo aparece encima al beber
+time+=dt;c.clearRect(0,0,W,H);g.clearRect(0,0,W,H);if(s>.01)glass(t,s)
+$('map').style.transform=z?'rotate('+z*.045*Math.sin(t*1.6)+'rad) translateX('+z*10*Math.sin(t*1.1)+'px)':''
+return requestAnimationFrame(frame)}
 c.save();c.translate(W/2,135);c.rotate(z*(.11*Math.sin(t*2)+x*.19));c.translate(-W/2+x*15*Number(active&&!soft),-135);city(t);c.restore()
-glass(t,(active||!$('route').hidden)?Math.sin(Math.PI*Math.min(1,(time-sip)/.72)):0)
+glass(t,s)
 g.clearRect(0,0,W,H);if(z>.35){g.globalAlpha=z*.34;g.drawImage(c,8+6*Math.sin(t*3),3)}
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script>
 <style>
-#route{position:absolute;inset:0;pointer-events:none}
-#map{width:min(440px,100%);height:38%;pointer-events:auto;background:#271c48}
-#notice{background:#211638ed;padding:12px;width:min(440px,100%);line-height:1.4;pointer-events:auto}
-#actions{position:absolute;bottom:5%;left:5%;pointer-events:auto}
+/* El mapa sobresale de la pantalla para que el vaivén no enseñe los bordes */
+#map{position:fixed;inset:-12%;background:#271c48;z-index:0;will-change:transform}
+.gps canvas{z-index:1}.gps #opts{z-index:2}
+#panel,#tools,#actions,#credit{position:absolute;z-index:2}
+#panel{top:4%;left:3%;width:min(440px,calc(94% - 250px));background:#211638ed;border:2px solid #fff2d6;padding:12px;line-height:1.4}
+#street{font-size:20px;color:#ffda56;overflow-wrap:anywhere}
+#tools{right:3%;top:calc(4% + 60px);display:flex;flex-direction:column;gap:12px;align-items:flex-end;font-size:13px}
+#actions{bottom:46px;left:3%}
+#credit{bottom:0;left:0;max-width:100%}#credit .leaflet-control-attribution{margin:0;font:11px sans-serif;color:#222;background:#fffd}
 button:disabled{opacity:.55}
 #map .leaflet-popup-content{color:#211638}
+@media(max-width:600px){#panel{top:calc(2% + 48px);width:94%}#street{font-size:17px}#tools{top:auto;bottom:46px}}
 </style>
-<div id="route" hidden><div id="map"></div><div id="notice" role="status"></div><div id="actions"><button id="back">Salir</button> <button id="toast" class="gold" disabled>BEBER</button></div></div>
+<div id="route" hidden><div id="map"></div>
+<div id="panel"><div id="street"></div><div id="notice" role="status"></div></div>
+<div id="tools"><button id="layer"></button><button id="center">◎ Centrar</button></div>
+<div id="actions"><button id="back">Salir</button> <button id="toast" class="gold" disabled>BEBER</button></div><div id="credit"></div></div>
 <script>
-let map,me,group,watch,pos,origin,bars=[],stopAt,venue,round=0,searching=false,error='',attempt=0,session=0
-const distance=(a,b)=>Math.hypot((a.lat-b.lat)*111195,(a.lng-b.lng)*111195*Math.cos(a.lat*Math.PI/180))
-function notice(msg){$('notice').textContent=msg}
+let map,me,dot,group,line,watch,pos,origin,bars=[],streets=[],street,stopAt,venue,round=0,searching=false,error='',attempt=0,session=0
+let follow=true,placed=false,layers,covered=true,aerial=true,lock,loading
+try{aerial=localStorage.getItem('vista')!=='calles'}catch{}
+// Servidores públicos de Overpass: se saturan a menudo, así que se prueban en orden
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']
+const wmts=(service,layer,format)=>'https://www.ign.es/wmts/'+service+'?service=WMTS&request=GetTile&version=1.0.0&layer='+layer+'&style=default&format=image/'+format+'&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}'
+const PHOTO=wmts('pnoa-ma','OI.OrthoimageCoverage','jpeg'),LABELS=wmts('ign-base','IGNBaseOrto','png')
+const east=(a,b)=>(b.lng-a.lng)*111195*Math.cos(a.lat*Math.PI/180),north=(a,b)=>(b.lat-a.lat)*111195
+const distance=(a,b)=>Math.hypot(east(a,b),north(a,b))
+const arrow=(a,b)=>['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(Math.atan2(east(a,b),north(a,b))/(Math.PI/4))+8)%8]
+function notice(msg){if($('notice').textContent!==msg)$('notice').textContent=msg}
+function toSegment(p,a,b){
+let ax=east(p,a),ay=north(p,a),dx=east(p,b)-ax,dy=north(p,b)-ay,l=dx*dx+dy*dy
+let k=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0
+return Math.hypot(ax+k*dx,ay+k*dy)
+}
+function showLayer(){
+if(!map)return
+let photo=aerial&&covered
+for(let [name,layer] of Object.entries(layers))(name==='calles')!==photo?layer.addTo(map):layer.remove()
+$('layer').textContent=!covered?'Foto: solo España':photo?'Ver callejero':'Ver desde el aire'
+$('layer').disabled=!covered
+}
+$('layer').onclick=()=>{aerial=!aerial;try{localStorage.setItem('vista',aerial?'aire':'calles')}catch{};showLayer()}
+$('center').onclick=()=>{follow=true;if(pos)map?.setView(pos,Math.max(map.getZoom(),18))}
+// Fuera de España el IGN responde con una imagen lisa, que apenas pesa 1 KB
+async function coverage(p,id){
+try{
+let q=map.project(p,17).divideBy(256).floor()
+let r=await fetch(L.Util.template(PHOTO,{x:q.x,y:q.y,z:17}),{signal:AbortSignal.timeout(15000)})
+if(!r.ok)return
+let size=(await r.blob()).size
+if(id===session){covered=size>1500;showLayer()}
+}catch{}
+}
+async function overpass(query,id){
+for(let url of OVERPASS)try{
+let r=await fetch(url+'?data='+encodeURIComponent(query),{signal:AbortSignal.timeout(16000)})
+if(!r.ok)continue
+let data=await r.json()
+if(!data.remark)return data.elements
+}catch{}finally{if(id!==session)return}
+throw Error('Overpass no responde')
+}
 async function search(p){
 let id=session
 searching=true;attempt=Date.now();error=''
-let lat=p.lat.toFixed(3),lon=p.lng.toFixed(3)
-let query='[out:json][timeout:15];nwr["amenity"~"^(bar|pub|biergarten)$"](around:900,'+lat+','+lon+');out center;'
+coverage(p,id)
+// Se redondea la posición (~100 m) para no enviar la ubicación exacta
+let at=p.lat.toFixed(3)+','+p.lng.toFixed(3)
+let query='[out:json][timeout:15];nwr["amenity"~"^(bar|pub|biergarten)$"](around:900,'+at+');out center tags;way["highway"]["name"](around:600,'+at+');out geom tags;'
 try{
-let r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),{signal:AbortSignal.timeout(23000)})
-if(!r.ok)throw Error()
-let data=await r.json()
+let found=await overpass(query,id)
 if(id!==session)return
-bars=data.elements.map(e=>({lat:(e.center||e).lat,lng:(e.center||e).lon,name:e.tags.name||'Bar sin nombre'}))
-origin=p;group.clearLayers()
+streets=found.filter(e=>e.geometry&&e.tags.highway).map(e=>({name:e.tags.name,points:e.geometry.map(q=>({lat:q.lat,lng:q.lon}))}))
+bars=found.filter(e=>!e.geometry).map(e=>({id:e.type+e.id,lat:(e.center||e).lat,lng:(e.center||e).lon,name:e.tags.name||'Bar sin nombre'}))
+origin=p;street=null;group.clearLayers()
 for(let b of bars){let label=document.createElement('span');label.textContent=b.name;L.circleMarker(b,{radius:8,color:'#53103c',fillColor:'#ffb323',fillOpacity:1}).bindPopup(label).addTo(group)}
-}catch{if(id===session)error='No se pudieron cargar los bares. Reintentando…'}
-finally{if(id===session)searching=false}
+}catch{if(id===session)error='No se pudieron cargar los bares y calles. Reintentando…'}
+finally{if(id===session){searching=false;attempt=Date.now();whereAmI()}}
+}
+function whereAmI(){
+if(!pos)return
+let best=null,near=40,current=Infinity
+if(pos.accuracy<=50)for(let s of streets){
+let d=Infinity;for(let i=1;i<s.points.length;i++)d=Math.min(d,toSegment(pos,s.points[i-1],s.points[i]))
+if(d<near){near=d;best=s.name}
+if(s.name===street)current=Math.min(current,d)
+}
+// Evita saltar de una calle a otra en las esquinas por el ruido del GPS
+if(street&&current<40&&current-near<6)best=street
+if(best!==street||!best){
+street=best
+line.setLatLngs(best?streets.filter(s=>s.name===best).map(s=>s.points):[])
+}
+$('street').textContent=street||(searching?'Buscando tu calle…':'Calle sin identificar')
 }
 function locate({coords:q,timestamp}){
 if($('route').hidden)return
 let p={lat:q.latitude,lng:q.longitude,accuracy:q.accuracy,stamp:timestamp}
-if(!pos)map.setView(p,17)
 if(!pos||distance(pos,p)>12||q.speed>.8){stopAt=Date.now();venue=null}
-pos=p;me.setLatLng(p).setRadius(q.accuracy)
-if(!map.getBounds().contains(p))map.panTo(p)
-check()
+pos=p;me.setLatLng(p).setRadius(q.accuracy);dot.setLatLng(p)
+if(!placed){placed=true;me.addTo(map);dot.addTo(map);map.setView(p,18)}
+else if(follow)map.panTo(p)
+check();whereAmI()
 }
 function check(){
 if(!pos||$('route').hidden)return
 let btn=$('toast');btn.disabled=true
 if(Date.now()-pos.stamp>30000||pos.accuracy>35){venue=null;stopAt=Date.now();return notice('Esperando una señal GPS más precisa…')}
 if((!origin||distance(origin,pos)>450)&&!searching&&Date.now()-attempt>30000)search(pos)
-let b=bars.slice().sort((a,b)=>distance(pos,a)-distance(pos,b))[0]
+let b,d=Infinity;for(let a of bars){let m=distance(pos,a);if(m<d){d=m;b=a}}
 if(!b)return notice(error||(searching?'Buscando bares…':'No hay bares registrados cerca.'))
-let d=distance(pos,b)
-if(d>35){venue=null;return notice(b.name+' · '+Math.round(d)+' m · Tragos virtuales '+round)}
+if(d>35){venue=null;return notice(arrow(pos,b)+' '+b.name+' · '+Math.round(d)+' m · Tragos virtuales '+round)}
 if(Date.now()-stopAt<5000)return notice('Cerca de '+b.name+' · Detente 5 segundos')
-if(venue!==b){venue=b;tone(880);navigator.vibrate?.(150)}
+if(venue!==b.id){venue=b.id;tone(880);navigator.vibrate?.(150)}
 btn.disabled=time-sip<.8
 notice('¡Parada en '+b.name+'! · '+round+' tragos virtuales')
 }
 setInterval(check,500)
+async function keepAwake(){
+let id=session
+try{let l=await navigator.wakeLock?.request('screen');if(id===session&&!$('route').hidden)lock=l;else l?.release()}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('route').hidden)keepAwake()})
+function load(tag,props){return new Promise((ok,fail)=>{let e=Object.assign(document.createElement(tag),props,{crossOrigin:'anonymous',onload:ok,onerror:()=>{e.remove();fail(Error('Leaflet'))}});document.head.append(e)})}
 $('gps').onclick=async()=>{
-ac??=new AudioContext();ac.resume();$('menu').hidden=true;$('route').hidden=false
-notice('Cargando mapa… Al aceptar el GPS se consulta tu zona en OpenStreetMap y Overpass. Juega a pie y solo cuando estés parado.')
+ac??=new AudioContext();ac.resume();$('menu').hidden=true;$('route').hidden=false;document.body.classList.add('gps')
+$('street').textContent='¿Dónde estás?'
+notice('Al aceptar el GPS se consulta tu zona en el IGN, OpenStreetMap y Overpass. Juega a pie y solo cuando estés parado.')
 let id=++session
+time=n=0;sip=-1;follow=covered=true;placed=false;keepAwake()
 try{
-if(!window.L)await new Promise((ok,fail)=>{
-let css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(css)
-let js=document.createElement('script');js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';js.onload=ok;js.onerror=fail;document.head.append(js)})
+// Una sola carga aunque se salga y se vuelva a entrar antes de que termine
+if(!window.L)await (loading??=Promise.all([
+load('link',{rel:'stylesheet',href:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',integrity:'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='}),
+load('script',{src:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',integrity:'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='})]).finally(()=>loading=null))
 if(id!==session)return
-map=L.map('map').setView([40.4168,-3.7038],5)
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)
-group=L.layerGroup().addTo(map);me=L.circle([0,0],{radius:1}).addTo(map)
-watch=navigator.geolocation.watchPosition(l=>{if(id===session)locate(l)},()=>{if(id===session){pos=null;$('toast').disabled=true;notice('Sin GPS. Permite la ubicación precisa en tu navegador y vuelve a entrar.')}},{enableHighAccuracy:true,timeout:20000})
-}catch{notice('No se pudo iniciar el mapa. Comprueba tu conexión y el permiso de ubicación.')}
+map=L.map('map',{zoomControl:false,maxZoom:20}).setView([40.4168,-3.7038],6)
+let osm='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+map.attributionControl.addAttribution(osm)
+$('credit').replaceChildren(map.attributionControl.getContainer())
+layers={
+foto:L.tileLayer(PHOTO,{maxZoom:20,attribution:'PNOA <a href="https://www.scne.es">CC BY 4.0 scne.es</a>'}),
+nombres:L.tileLayer(LABELS,{maxZoom:20,zIndex:2}),
+calles:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:osm})}
+showLayer()
+line=L.polyline([],{color:'#ffda56',weight:14,opacity:.45,interactive:false}).addTo(map)
+group=L.layerGroup().addTo(map)
+me=L.circle([0,0],{radius:1,color:'#67ffff',weight:1,fillOpacity:.12,interactive:false})
+dot=L.circleMarker([0,0],{pane:'markerPane',radius:9,color:'#fff',weight:3,fillColor:'#ff3d7f',fillOpacity:1,interactive:false})
+map.on('dragstart',()=>follow=false)
+watch=navigator.geolocation.watchPosition(l=>{if(id===session)locate(l)},e=>{if(id===session){pos=null;$('toast').disabled=true;notice(e.code===1?'Sin GPS. Permite la ubicación precisa en tu navegador y vuelve a entrar.':'Aún no hay señal GPS. Prueba al aire libre…')}},{enableHighAccuracy:true,timeout:20000})
+}catch{if(id===session)notice('No se pudo iniciar el mapa. Comprueba tu conexión y el permiso de ubicación.')}
 }
 $('toast').onclick=()=>{check();if(!pos||$('toast').disabled)return;round++;n=Math.min(12,round);sip=time;tone(165);check()}
 $('back').onclick=()=>{
 session++;if(watch!=null)navigator.geolocation.clearWatch(watch)
-map?.remove();map=pos=origin=venue=null;bars=[];attempt=round=n=0;searching=false;sip=-1
+lock?.release();lock=watch=null
+map?.remove();map=pos=origin=venue=street=null;bars=[];streets=[];attempt=round=n=0;searching=false;sip=-1
+$('credit').replaceChildren();$('map').style.transform='';document.body.classList.remove('gps')
 $('route').hidden=true;$('menu').hidden=false;$('toast').disabled=true
 }
 </script></html>
