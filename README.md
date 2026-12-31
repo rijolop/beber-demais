@@ -31,3 +31,17 @@ La ubicación no se guarda. A Overpass se envía redondeada a unos 100 m; los se
 MapLibre GL JS y el estilo Liberty de [OpenFreeMap](https://openfreemap.org/) representan los edificios con datos de OpenMapTiles y OpenStreetMap. Las alturas pueden ser estimadas. Arrastra con dos dedos para cambiar la inclinación y gira para orientar la cámara. Toca «Volver a 2D» para usar la fotografía aérea o el callejero. Si no hay WebGL, se conserva la vista 2D. La carga de los mapas revela la zona visible a sus proveedores.
 
 La acción de GitHub Pages publica únicamente index.html cuando cambia main.
+
+## Comprobación local en Carballo (A Coruña)
+
+Para los puntos sin nombre se contrastó la dirección de la parcela del [Catastro](https://www.sedecatastro.gob.es/) con las fichas de Páxinas Galegas. La dirección por sí sola no acredita que el negocio siga abierto.
+
+| Punto OSM | Dirección | Ficha coincidente |
+| --- | --- | --- |
+| [5152420247](https://osm.org/node/5152420247) | Eduardo Pondal, 9 | [Cafetería Mar](https://www.paxinasgalegas.es/mar-623654em.html) |
+| [14039841660](https://osm.org/node/14039841660) | Fomento, 18 | [Bar Cafetería Tempo](https://www.paxinasgalegas.es/tempo-731327em.html) |
+| [14532547713](https://osm.org/node/14532547713) | Río Anllóns, 14 | [Mesón Lar A Anduriña](https://www.paxinasgalegas.es/lar-a-anduri%C3%B1a-719279em.html) |
+| [5149769248](https://osm.org/node/5149769248) | Hórreo, 2 | Pendiente |
+| [5157705424](https://osm.org/node/5157705424) | Colón, 6 | Pendiente |
+
+Los nombres de OpenStreetMap y los alias personales tienen prioridad sobre estas referencias. Si el punto cambia de posición 8 m o más se descarta la referencia local.
