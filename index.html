@@ -90,6 +90,13 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 #cards b{display:block;margin:4px 0}
 #cards button:disabled{opacity:1}
 @media(max-height:500px){#info{top:0;padding:2px}#hint{bottom:0;padding:4px}#bottle svg{height:55px}#reward{padding:10px}}
+#vessel{position:absolute;inset:0;width:100%;height:100%;background:none;box-shadow:none;border:0;border-radius:0;transform:none;display:block;touch-action:none;pointer-events:none;aspect-ratio:auto}
+#hint{bottom:1.6%;font-size:13px;padding:8px 10px}
+#trail,#info,#hint{transition:opacity .25s}
+.pouring #trail,.pouring #hint,.pouring #info{opacity:0;pointer-events:none}
+#rim{stroke:#d9fffa99}#lane{stroke:#152037aa}#guide{stroke:#fff8cc}
+#progress{stroke:#54ffdc}
+#scene{filter:brightness(.85)}
 </style>
 <main>
 <canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div><div id="world" hidden></div>
@@ -109,7 +116,7 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 <canvas id="scene"></canvas>
 <div id="info"><div id="bottle"></div><div style="flex:1;min-width:0"><small id="stage"></small><h2 id="venue"></h2><div id="tries"></div></div><button id="close" aria-label="Salir">✕</button></div>
 <svg id="trail" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path id="rim" stroke="#dcfff7"/><path id="lane" stroke="#201841"/><path id="guide" stroke="#b8a2df" stroke-width="3" stroke-dasharray="3 10"/><path id="progress" stroke="#52ffd4" stroke-width="7"/></g><circle id="goal" r="20" fill="#251743" stroke="#ffe182" stroke-width="4"/><text id="star" fill="#ffe182" text-anchor="middle" font-size="21">★</text></svg>
-<div id="vessel"></div>
+<canvas id="vessel"></canvas>
 <div id="hint" aria-live="polite"><span id="tip"></span><button class="gold" id="again" hidden></button></div>
 <div id="reward" hidden><small id="quality"></small><div id="pair"></div><h2 id="won"></h2><p id="detail"></p><button id="backMap" class="gold">Volver al mapa</button></div>
 </section>
@@ -314,15 +321,16 @@ function startGame(sample){
  $('stage').textContent=(trial?'Ensayo':rate(drinkIndex))+' · '+type+' · '+chance+' %'
  $('venue').textContent=name
  $('bottle').innerHTML=art(drinkIndex,true)
- $('vessel').innerHTML=art(drinkIndex)
+ $('fight').classList.remove('pouring')
  $('tries').textContent='♥ ♥ ♥ · Nivel '+(level+1)
- $('tip').textContent='Arrastra la copa hasta la estrella sin salirte de la línea.'
+ $('tip').textContent='Toca el borde de la copa y sigue la línea hasta la estrella.'
  tone(520);resize()
 }
 function layoutTrail(){
  const w=root.clientWidth,h=root.clientHeight,k=level/(level+5)
+ hand.width=w*2;hand.height=h*2;ctx.setTransform(2,0,0,2,0,0)
  topY=$('info').offsetTop+$('info').offsetHeight+Math.min(64,h*.1)
- bottomY=h-Math.min(156,Math.max(87,h*.19))
+ bottomY=h-Math.min(205,Math.max(110,h*.235))
  tolerance=Math.max(13,Math.min(w*.085,h*.055,35)*(1-.55*k))
  const amp=Math.min(w*.34,(bottomY-topY)*.31)*(.52+.48*k)
  pathPoints=Array.from({length:121},(_,j)=>{
@@ -337,8 +345,152 @@ function layoutTrail(){
  $('star').setAttribute('x',pathPoints[120][0]);$('star').setAttribute('y',topY+7)
  city(2.6);resetTrace()
 }
+const hand=$('vessel'),ctx=hand.getContext('2d')
+let pouring,glassX,glassY
+const clamp=v=>Math.min(1,Math.max(0,v))
+const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
+function drawHand(x,y,angle=0,zoom=1,drain=0,flow=0,time=0){
+ const g=ctx,w=root.clientWidth,h=root.clientHeight,k=drinkIndex%4
+ const scale=Math.min(w/375,h/770,1.3)*zoom
+ const [r,depth,grip,handX,head]=[[32,95,52,48,13],[32,65,88,0,24],[39,87,63,21,40],[19,82,99,0,12]][k]
+ const liquid=drinks[drinkIndex][3],edge=drinkIndex>=4?'#ffe195':'#dbfaff'
+ const outline='#4c2133'
+ g.clearRect(0,0,w,h)
+ function path(d,f,s,b=1){
+  const p=new Path2D(d)
+  if(f){g.fillStyle=f;g.fill(p)}
+  if(s){g.lineWidth=b;g.strokeStyle=s;g.stroke(p)}
+  return p
+ }
+ function grad(a,b,...stops){
+  let p=g.createLinearGradient(a,0,b,0)
+  stops.forEach((v,j)=>p.addColorStop(j/(stops.length-1),v))
+  return p
+ }
+ function oval(a,b,rx,ry,color){
+  g.beginPath();g.ellipse(a,b,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill()
+ }
+ g.save();g.translate(x,y);g.scale(scale,scale);g.rotate(angle);g.lineJoin='round';g.lineCap='round'
+ const skin=grad(-15,55,'#ac4e43','#ffbd88','#f69869','#b34545')
+ // El antebrazo gira menos que la muñeca para permanecer unido al borde de la cámara.
+ g.save();g.translate(handX,grip);g.translate(30,26)
+ const wristX=x+scale*((handX+30)*Math.cos(angle)-(grip+26)*Math.sin(angle))
+ const wristY=y+scale*((handX+30)*Math.sin(angle)+(grip+26)*Math.cos(angle))
+ const armDirection=Math.atan2(wristX-w*.59,Math.max(h-wristY,100))
+ g.rotate(armDirection-angle)
+ path('M-25 -5L-25 61H27L26 -8Z',skin,outline,2)
+ path('M-30 32Q-57 155 -86 1100H86Q57 155 31 32Q0 24 -30 32Z',grad(-33,33,'#171633','#434277','#6761a2','#31285f','#191832'),outline,2)
+ path('M-32 31Q0 22 32 31L33 52Q0 44 -33 52Z','#383269','#161331',2)
+ path('M-31 34Q0 26 31 34',null,'#fbba63',4)
+ for(let j=-27;j<30;j+=6)path('M'+j+' 38v8',null,'#756397',1.8)
+ g.restore()
+ g.save();g.translate(handX,grip)
+ path('M-9 12 Q-20 -20 2 -28 Q21 -38 34 -20 L55 5 Q64 24 48 38 Q33 53 5 35Z',skin,outline,2)
+ g.restore()
+ const crystal=grad(-r,r,'#cfffff9e','#ffffff20','#619bee24','#ffffff12','#ffffff85')
+ if(k===0)path('M31 19H47Q59 19 59 32V67Q59 79 46 79H31',null,edge,9)
+ if(k%2){
+  path('M-3 '+(depth-3)+'H3V117L24 122Q0 129 -24 122L-3 117Z',crystal,edge,1.8)
+  oval(0,122,21,2,'#ffffff8c')
+ }
+ const shape=['M-32 0H32V88Q32 95 25 95H-25Q-32 95 -32 88Z','M-32 0H32C43 43 29 61 0 65C-29 61 -43 43 -32 0Z','M-39 0H39L34 87H-34Z','M-19 0H19Q21 77 0 82Q-21 77 -19 0Z'][k]
+ let bowl=path(shape,crystal,edge,2)
+ g.save();g.clip(bowl)
+ // La superficie se mantiene horizontal en el espacio de la cámara.
+ const lip=-r*Math.sin(angle)
+ const surface=Math.max(lip,head*Math.cos(angle))
+ if(drain<1){
+  g.save();g.rotate(-angle)
+  g.fillStyle=grad(-r,depth*.7,drinks[drinkIndex][4],liquid,liquid,'#ffefe988')
+  g.fillRect(-180,surface,360,180)
+  oval(0,surface,152,2.4,'#fff6')
+  if(k===0){g.fillStyle='#ffedc8';g.fillRect(-160,surface-12,320,12)}
+  if(k!==1)for(let j=0;j<28;j++){
+   let yy=surface+4+(j*13+90-(time*25)%90)%90
+   oval(Math.sin(j*23)*r*.9,yy,1,1.3,'#fffc')
+  }
+  g.restore()
+ }
+ path('M'+(-r+5)+' 5l4 79',null,'#fff9',4)
+ path('M'+(r-6)+' 5l-3 70',null,'#fff7',1.6)
+ if(k===0)for(let j=-20;j<=20;j+=10)path('M'+j+' 34v50',null,'#fff3',3)
+ g.restore()
+ if(k===0&&drain<.14)for(let j=0;j<7;j++)oval(-25+j*8,1,7,5+Math.sin(j*3)*3,'#fff4d8')
+ g.beginPath();g.ellipse(0,0,r,4.2,0,0,Math.PI*2);g.strokeStyle=edge;g.lineWidth=2;g.stroke()
+ if(drinkIndex>=4)path('M'+(-r+1)+' 7H'+(r-1),null,'#ffd56a',2)
+ g.save();g.translate(handX,grip)
+ for(let j=0;j<4;j++){
+  g.save();g.translate(j*2-4,-9+j*11);g.rotate(-.12)
+  path('M26 -7Q35 -1 26 6L1 7Q-12 6 -10 -3Q-9 -9 1 -8Z',grad(-10,30,'#ce7052','#ffbc88','#e88360','#af4841'),outline,1.4)
+  path('M-7 -4Q-4 -7 2 -5L3 1Q-6 4 -7 -4','#ffd4ad')
+  g.restore()
+ }
+ path('M45 17 Q38 -17 13 -25 Q-1 -31 -7 -23 Q-12 -14 2 -9 L18 1 Q8 19 27 33',skin,outline,1.9)
+ path('M-5 -22Q-3 -28 6 -22L11 -18L5 -12Q-6 -15 -5 -22','#ffceaa')
+ path('M23 3Q13 17 26 26',null,'#ce614e',2)
+ g.restore();g.restore()
+ // Proyección de la boca del vaso al acercarse a los labios.
+ const front=smooth((time-.18)/.83)
+ const rx=r*scale,ry=rx*(.13+.74*front)
+ const ca=Math.cos(angle),sa=Math.sin(angle)
+ const low=Math.hypot(rx*sa,ry*ca)
+ const spout=x+(rx*rx-ry*ry)*sa*ca/low
+ if(front>0){
+  g.save();g.translate(x,y);g.rotate(angle);g.globalAlpha=front
+  const rim=new Path2D();rim.ellipse(0,0,rx,ry,0,0,Math.PI*2)
+  g.fillStyle=grad(-rx,rx,'#556a8f','#27233e','#493966','#abc5df');g.fill(rim)
+  g.save();g.clip(rim);g.rotate(-angle)
+  const surfaceY=low*(-.54+1.54*drain)
+  g.fillStyle=grad(-rx,rx,drinks[drinkIndex][4],liquid,liquid,drinks[drinkIndex][4])
+  g.fillRect(-rx,surfaceY,2*rx,2*ry+rx)
+  g.fillStyle=k===0?'#fff4d5':'#fff9'
+  g.fillRect(-rx,surfaceY,rx*2,k===0?10:2)
+  for(let n=0;n<19;n++)oval(Math.sin(n*8)*rx,surfaceY+5+(n*11+time*44)%Math.max(1,ry),1.6,1.6,'#ffffff8a')
+  g.restore()
+  g.strokeStyle=edge;g.lineWidth=3.5;g.stroke(rim)
+  g.beginPath();g.ellipse(0,0,rx*.93,ry*.92,0,Math.PI,Math.PI*1.72);g.strokeStyle='#fffb';g.stroke()
+  g.restore()
+ }
+ if(flow>0){
+  const a=spout,b=y+low-2
+  const length=(h-b+36)*clamp(flow*3),width=scale*(5+flow*6)
+  g.save();g.translate(a,b)
+  const dx=w*.47-a,twist=Math.sin(time*23)*3
+  const stream=new Path2D()
+  for(let side of [1,-1])for(let n=0;n<=40;n++){
+   const u=side===1?n/40:1-n/40
+   const px=dx*u*u-6*Math.sin(u*3.14)+twist*u+width*side*(.6+u*.88)
+   stream.lineTo(px,length*u)
+  }
+  g.fillStyle=grad(-width*3,width,drinks[drinkIndex][4],liquid,liquid);g.fill(stream)
+  oval(0,0,width*.65,width*.56,liquid);g.clip(stream)
+  for(let i=0;i<32;i++)oval(Math.sin(i)*10-10,(time*500+i*43)%h,2,9,'#ffffff78')
+  g.restore()
+ }
+}
+function pour(){
+ const t0=performance.now(),w=root.clientWidth,h=root.clientHeight
+ $('fight').classList.add('pouring')
+ function tick(now){
+  const t=(now-t0)/1000,approach=smooth(t/.65),tilt=smooth((t-.24)/1.45),end=smooth((t-1.6)/.45)
+  const a=-1.48*tilt+end*.35
+  const toward=smooth((t-.18)/1.28)
+  const x=glassX+(w*.34-glassX)*approach+w*.075*toward
+  const y=glassY+(h*.36-glassY)*approach+h*.25*toward+h*.07*end
+  const k=drinkIndex%4
+  const spill=Math.atan2([13,24,40,12][k],[32,32,39,19][k])
+  const start=.24+1.45*(.5-Math.sin(Math.asin(1-2*spill/1.74)/3))
+  const drain=smooth((t-start)/(1.55-start)),flow=smooth((t-start)/.15)*(1-smooth((t-1.42)/.22))
+  drawHand(x,y,a,1+approach*.23+toward*.82,drain,flow,t)
+  if(t<2.04)pouring=requestAnimationFrame(tick)
+  else $('reward').hidden=false
+ }
+ pouring=requestAnimationFrame(tick)
+}
+
 function moveGlass(x,y){
- $('vessel').style.left=x+'px';$('vessel').style.top=y+'px'
+ glassX=x;glassY=y
+ drawHand(x,y,Math.sin(progress*11)*.08,1,0,0,0)
  $('progress').setAttribute('d','M'+pathPoints.slice(0,1+Math.floor(progress*120)).join(' L'))
 }
 function resetTrace(){progress=penalty=peak=0;moveGlass(...pathPoints[0])}
@@ -361,7 +513,7 @@ function won(){
  $('pair').innerHTML=art(drinkIndex,true)+art(drinkIndex)
  $('won').textContent=drinks[drinkIndex][1]
  $('detail').textContent='Precisión '+Math.round(100*(1-penalty))+' % · '+(trial?'Sin premio en ensayo':collection[drinkIndex]===1?'¡Nueva en tu bodega!':'En tu bodega ×'+collection[drinkIndex])
- $('reward').hidden=false
+ pour()
 }
 let offsetX,offsetY,prevX,prevY
 const allowed=()=>trial||!gps||ready()
@@ -369,7 +521,8 @@ $('trail').onpointerdown=e=>{
  if(held!==null||result||!playing||!allowed())return
  const r=$('trail').getBoundingClientRect()
  offsetX=e.clientX-r.left-pathPoints[0][0];offsetY=e.clientY-r.top-bottomY
- if(Math.hypot(offsetX,offsetY)>Math.max(34,$('vessel').offsetWidth*.6))return
+ const unit=Math.min(root.clientWidth/375,root.clientHeight/770,1.3)
+ if(Math.abs(offsetX)>Math.max(40,unit*(drinkIndex%4===0?94:60))||offsetY< -32||offsetY>unit*116)return
  audioStart();held=e.pointerId;$('trail').setPointerCapture(held)
  ;[prevX,prevY]=pathPoints[0]
  $('tip').textContent='Sigue el centro de la línea'
@@ -398,6 +551,7 @@ $('trail').onpointermove=trace
 $('trail').onpointerup=e=>{trace(e);if(held===e.pointerId)miss()}
 $('trail').onpointercancel=$('trail').onlostpointercapture=e=>{if(held===e.pointerId)miss()}
 function leave(){
+ cancelAnimationFrame(pouring)
  held=null;playing=false;$('fight').hidden=true
  const advance=!trial&&selected&&done.has(selected.id)&&bars.some(b=>!done.has(b.id))
  trial=false
