@@ -6,7 +6,7 @@
 button{color:white;background:#292543;font:inherit;border:1px solid #ffffff25;border-radius:22px;cursor:pointer;padding:12px 17px;touch-action:manipulation}
 button:active{scale:.96}button:disabled{opacity:.55;cursor:default}
 [hidden]{display:none!important}
-main{position:relative;margin:auto;max-width:650px;height:100dvh;overflow:hidden;isolation:isolate;background:#252353}
+main{position:relative;margin:auto;max-width:650px;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:#252353}
 #town,#pins,#map,#fight,#scene,#shade{position:absolute;inset:0;width:100%;height:100%}
 #map{z-index:1}#shade{background:linear-gradient(#121029ad,transparent 23%,transparent 68%,#121029ce);pointer-events:none}
 header,footer{position:absolute;left:4%;right:4%;z-index:2;display:flex;align-items:center;gap:10px}
@@ -32,7 +32,6 @@ p{margin:6px 0 13px;color:#d4d0eb;font-size:14px;line-height:1.35}
 #scene{image-rendering:pixelated}
 #info,#hint{position:absolute;left:5%;right:5%;background:#18142fe8;border-radius:20px;padding:14px}
 #info{top:4%}#hint{bottom:5%;font-size:17px;color:#ffdd75}
-#target{position:absolute;border:3px dashed #fff8cc;box-shadow:0 0 14px #ffe56488,inset 0 0 16px #ffae3566;border-radius:50%;transform:translate(-50%,-50%);background:transparent;padding:0}
 #close{float:right}#again{margin-top:10px;width:100%}
 #tools{position:absolute;z-index:2;top:112px;left:4%;right:4%;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none;font-size:13px}
 #tools button{pointer-events:auto;padding:9px 13px;background:#18152ff5}
@@ -56,7 +55,6 @@ dialog{background:#201c3a;color:white;border:1px solid #9580cc;border-radius:25p
 #tools #three{background:#236256}
 #tools #goCam.active{background:#5d38c7;border-color:#bba2ff}
 footer{backdrop-filter:blur(14px);background:#181630ed}
-#target{border:3px solid white;box-shadow:0 0 0 5px #53f5c382,0 0 20px #49ffd9}
 #world .pin.selected:before{content:'';position:absolute;left:50%;bottom:24px;width:28px;height:130px;transform:translateX(-50%);background:linear-gradient(to top,#ffe27a88,#59ffd633 55%,transparent);border-radius:14px;pointer-events:none;z-index:-1;filter:blur(3px);animation:beam 2.4s ease-in-out infinite alternate}
 @keyframes beam{from{opacity:.55;height:110px}to{opacity:.95;height:145px}}
 #world .pin.selected svg{animation:float 2s ease-in-out infinite}
@@ -70,6 +68,41 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 #world .maplibregl-marker:has(.hero){z-index:2}
 #scene{image-rendering:auto}
 #mapsLink{color:#86e8d1}#lookup{margin-bottom:10px;font-size:13px}#rename{padding:7px 12px}
+#album{padding:5px 10px;font-size:12px;color:#ffdd85}
+#scene{filter:brightness(.68)}
+#info{display:flex;align-items:center;text-align:left;top:2%;padding:7px 12px;gap:8px;border:1px solid #ffffff36;z-index:2}
+#venue{font-size:clamp(16px,5vw,23px);margin:2px 0}
+#stage{letter-spacing:1px;font-size:10px}
+#tries{color:#ff93a8;font-size:13px}
+#bottle svg{height:min(84px,11vh);display:block}
+#trail{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#hint{pointer-events:none;bottom:2%;font-size:14px;padding:12px}
+#again{pointer-events:auto}
+#reward{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:24px;width:min(88%,380px);border:1px solid #ffdf97;background:radial-gradient(ellipse at 50% 35%,#604380,#15112d 70%);border-radius:26px;box-shadow:0 0 0 100vh #12082388}
+#pair svg{height:min(28vh,215px);max-width:49%;filter:drop-shadow(0 8px 8px #0005)}
+#pair svg+svg{height:min(19vh,148px)}
+#shelf{width:min(94vw,480px);max-width:min(90dvh,820px);padding:17px;overscroll-behavior:contain}
+#cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#cards button{font-size:13px;border-radius:15px;padding:8px 3px;background:linear-gradient(#493765,#292344)}
+#cards svg{height:90px;max-width:48%}
+#cards svg+svg{height:58px}
+#cards small{display:block;letter-spacing:0;font-size:11px}
+#cards b{display:block;margin:4px 0}
+#cards button:disabled{opacity:1}
+@media(max-height:500px){#info{top:0;padding:2px}#hint{bottom:0;padding:4px}#bottle svg{height:55px}#reward{padding:10px}}
+#vessel{position:absolute;top:0;left:0;pointer-events:none}
+#trail *{pointer-events:none}
+#trail{background:transparent;pointer-events:all}
+#grip{position:absolute;pointer-events:none;width:29px;height:29px;border:3px solid #fff;box-shadow:0 0 0 5px #41ffce77,0 0 12px #112;transform:translate(-50%,-50%);border-radius:50%;background:#16775f;color:white;font:900 19px/23px system-ui}
+.pouring #grip{display:none}
+#fight{overscroll-behavior:none;-webkit-touch-callout:none}
+#hint{pointer-events:none}
+#hint{bottom:1.6%;font-size:13px;padding:8px 10px}
+#trail,#info,#hint{transition:opacity .25s}
+.pouring #trail,.pouring #hint,.pouring #info{opacity:0;pointer-events:none}
+#rim{stroke:#d9fffa99}#lane{stroke:#152037aa}#guide{stroke:#fff8cc}
+#progress{stroke:#54ffdc}
+#scene{filter:brightness(.85)}
 #alias,#avatarName{user-select:text;font:16px system-ui;width:100%;margin:12px 0;padding:12px;border-radius:10px;border:none;background:#14102a;color:#fff}
 #avatarBtn{padding:4px;width:44px;height:44px;display:grid;place-items:center;flex:none}
 #avatarBtn svg{width:32px;height:34px;display:block}
@@ -96,7 +129,7 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 <header><div class="logo">BEBER<br><em>DEMAIS</em></div><button id="mode">◎ Usar GPS</button><button id="avatarBtn" aria-label="Personalizar avatar" title="Personalizar avatar"></button><button id="sound" aria-label="Cambiar sonido">♪</button></header>
 <div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="goCam" hidden title="Seguir tu posición con cámara inclinada">🧭 Vista GO</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
 <footer>
-<div class="row"><small id="tag">Ruta de práctica</small><span id="count"></span></div>
+<div class="row"><small id="tag">Ruta de práctica</small><button id="album">Bodega</button><span id="count"></span></div>
 <h2 id="name"></h2><p id="message" aria-live="polite"></p>
 <div class="row" id="lookup" hidden><a id="mapsLink" target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a><button id="rename">Poner nombre</button></div>
 <div class="row"><button id="go"  class="gold"></button><button id="next">Otro bar</button></div>
@@ -113,10 +146,15 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 <label class="av-label" for="avatarName">Tu nombre (opcional)</label><input id="avatarName" maxlength="16" placeholder="Ej. Ana, Martín…" autocomplete="off">
 <div class="row"><button type="button" id="avatarRandom" title="Avatar aleatorio">🎲</button><button value="cancel">Cancelar</button><button value="save" class="gold">Guardar</button></div>
 </form></dialog>
-<section id="fight"  hidden>
-<canvas id="scene"></canvas><button id="target" aria-label="Acertar la copa"></button>
-<div id="info"><button id="close" aria-label="Volver al mapa">✕</button><small id="stage"></small><h2 id="venue"></h2><div id="tries"></div></div>
+<dialog id="shelf"><button id="shut" style="float:right">✕</button><small>Botellas virtuales</small><h2 id="total"></h2>
+<p id="shelfHelp"></p><div id="cards"></div></dialog>
+<section id="fight" hidden>
+<canvas id="scene"></canvas>
+<div id="info"><div id="bottle"></div><div style="flex:1;min-width:0"><small id="stage"></small><h2 id="venue"></h2><div id="tries"></div></div><button id="close" aria-label="Salir">✕</button></div>
+<svg id="trail" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path id="rim" stroke="#dcfff7"/><path id="lane" stroke="#201841"/><path id="guide" stroke="#b8a2df" stroke-width="3" stroke-dasharray="3 10"/><path id="progress" stroke="#52ffd4" stroke-width="7"/></g><circle id="goal" r="20" fill="#251743" stroke="#ffe182" stroke-width="4"/><text id="star" fill="#ffe182" text-anchor="middle" font-size="21">★</text></svg>
+<canvas id="vessel"></canvas><div id="grip">↑</div>
 <div id="hint" aria-live="polite"><span id="tip"></span><button class="gold" id="again" hidden></button></div>
+<div id="reward" hidden><small id="quality"></small><div id="pair"></div><h2 id="won"></h2><p id="detail"></p><button id="backMap" class="gold">Volver al mapa</button></div>
 </section>
 <dialog id="privacy"><small>Ruta GPS · OpenStreetMap</small><h2>Explora tu zona</h2><p>Al activar el GPS, los mapas de OpenFreeMap, del IGN y de OpenStreetMap cargan tu zona, y Overpass recibe tu posición aproximada para buscar bares y calles. Las coordenadas no se guardan en la partida.</p><p>Juega a pie y solo al detenerte. Todos los tragos son virtuales.</p><div class="row"><button id="cancel">Volver</button><button class="gold" id="accept">Activar GPS</button></div></dialog>
 </main>
@@ -141,47 +179,6 @@ i+=w+2}
 for(let i=-60;i<W+60;i+=33)rect(i,223,4,110,'#15102d')
 rect(-60,219,W+120,8,'#17102c');rect(-60,219,W+120,2,'#b15185')
 for(let i=-60;i<W+60;i++){let y=7+16*Math.sin(i/W*6.28)**2;rect(i,y,1,2,'#1c1236');if(i%19===0){rect(i,y,2,5,'#18112d');disk(i,y+6,6,'#ffe77625');disk(i,y+6,2,i%38?'#ff8b92':'#ffe988')}}
-}
-function glass(t,s){
- c.save()
- const paint=(path,fill,stroke,width=1)=>{
-  let p=new Path2D(path)
-  if(fill){c.fillStyle=fill;c.fill(p)}
-  if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(p)}
-  return p
- }
- function sheen(left,right,...colors){
-  let g=c.createLinearGradient(left,0,right,0)
-  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
-  return g
- }
- const crystal=sheen(-21,21,'#fff9','#9dcafa66','#ffffff0a','#fff3','#739bca55','#fff9')
- const skin=sheen(-8,51,'#b65542','#ffbb81','#e2845d','#993957')
- paint('M14 68 Q-3 49 1 11 Q-2 -3 12 -6 L28 5 Q42 13 44 31 L61 77Z',skin,'#732a43',1.3)
- paint('M-16 51 Q-15 48 -4 47 Q0 44 -2 -8 H2 Q0 44 4 47 Q15 48 16 51 Q0 55 -16 51Z',crystal,'#f8faff')
- let bowl=paint('M-20 -82 Q0 -87 20 -82 C20 -34 17 -13 0 -7 C-17 -13 -20 -34 -20 -82Z',crystal,'#e1faff',1.2)
- c.save();c.clip(bowl)
- let y=-68+s*61
- c.fillStyle=sheen(-19,19,'#9b351c','#ff921a','#ffe97d','#ffbf22','#db5913');c.fillRect(-21,y,42,76)
- c.fillStyle='#ffefa3';c.beginPath();c.ellipse(0,y,20,2,0,0,7);c.fill()
- for(let i=0;i<36;i++){
-  let h=-12-(i*13+t*(8+i%6))%58
-  if(h>y){c.fillStyle='#ffffcecf';c.beginPath();c.arc(14*Math.sin(i*9),h,.35+i%4*.16,0,7);c.fill()}
- }
- c.restore()
- paint('M-17 -77 Q-17 -27 -8 -18 Q-14 -34 -13 -78Z','#ffffffb0')
- paint('M16 -73 Q16 -40 12 -31M-20 -82 Q0 -76 20 -82',null,'#fff9',1.4)
- for(let i=0;i<4;i++){
-  c.save();c.translate(i*1.6,10+i*10);c.rotate(-.08)
-  paint('M27 -4 Q35 5 25 7 L0 7 Q-11 6 -7 -3 Q-5 -7 3 -6Z',skin,'#8a3543',1)
-  paint('M-5 -3 Q-3 -5 2 -4 L3 2 Q-4 4 -5 -3','#ffd0a4')
-  c.restore()
- }
- paint('M34 25 Q31 4 13 -4 Q1 -6 5 5 L20 19 Q14 39 30 47',skin,'#923646')
- paint('M7 3 Q6 -4 14 0 L18 4 L12 8Z','#ffcca6')
- paint('M4 62 L49 47 L95 200 H26Z',sheen(10,66,'#291c55','#7752b5','#432679','#211844'),'#20173c',2)
- paint('M4 62 L49 47 L52 55 L6 70Z','#cfa3ff')
- c.restore()
 }
 const AV_SPECIES=[['fox','Zorro'],['cat','Gato'],['bear','Oso'],['bunny','Conejo'],['frog','Rana']]
 const AV_FURS=[
@@ -336,7 +333,7 @@ function update(){
  $('next').textContent='Otro bar';$('next').disabled=busy||bars.length<2
  let b=selected,ok=b&&done.has(b.id),finished=!gps&&done.size===6
  $('name').textContent=finished?'¡Ruta completada!':b?b.name:'Bares cercanos'
- $('message').textContent=finished?'Has acertado las seis copas virtuales.':busy?'Llegando al bar…':ok?'Bar superado. Elige otra copa en el mapa.':gps?gpsMessage():'Elige un bar ficticio y toca la copa en movimiento.'
+ $('message').textContent=finished?'Has acertado las seis copas virtuales.':busy?'Llegando al bar…':ok?'Bar superado. Elige otra copa en el mapa.':gps?gpsMessage():'Elige un bar y sube la copa siguiendo la línea.'
  $('go').disabled=busy||(!finished&&(!b||ok||(gps&&!ready())))
  $('go').textContent=finished?'Nueva partida':gps?'Jugar aquí':'Ir al bar  →'
 }
@@ -349,51 +346,358 @@ $('go').onclick=()=>{
  hero.style.left=selected.x+'%';hero.style.top=(selected.y+8)+'%'
  setTimeout(()=>{busy=false;startGame()},1050)
 }
-let animation,attempts,elapsed,prev,hitAt,result,lock,aimX,aimY,radius,level
-function startGame(){
- playing=true;attempts=3;elapsed=0;prev=performance.now();hitAt=null;result='';lock=0;win=false
- level=done.size
- $('fight').hidden=false;$('again').hidden=true;$('target').hidden=false
- $('stage').textContent='Borrachera · Nivel '+(level+1)
- $('venue').textContent=selected.name
- $('tries').textContent='♥ ♥ ♥';$('tip').textContent='Toca la copa dentro del círculo'
- tone(520);resize();animation=requestAnimationFrame(frame)
+// Cada fila contiene tipo, etiqueta, peso, color del líquido y color de la botella.
+const drinks=[
+ ['Cerveza','Brétema',32,'#ffb521','#85411d'],
+ ['Vino tinto','Lúa',24,'#ac183f','#331d39'],
+ ['Sidra','Pomar',18,'#d7e762','#37774b'],
+ ['Espumoso','Faro',12,'#ffda80','#1c5054'],
+ ['Cerveza','Brétema Dobre',6,'#cf6918','#3d2533'],
+ ['Vino tinto','Lúa Reserva',4,'#841444','#221637'],
+ ['Sidra','Pomar de Xeo',3,'#ffbd42','#135048'],
+ ['Espumoso','Faro Real',1,'#ff969e','#512642']
+]
+const rate=i=>i>=4?'Premium':i===3?'Especial':'Clásica'
+let artId=0
+function art(i,bottle=false){
+ const [type,label,weight,liquid,base]=drinks[i],k=i%4,foil=i>=4?'#ffda76':'#fff4d7',id='art'+artId++
+ const grad=(key,colors)=>'<linearGradient id="'+id+key+'">'+colors.map((v,n)=>'<stop offset="'+100*n/(colors.length-1)+'%" stop-color="'+v+'"/>').join('')+'</linearGradient>'
+ const fill=key=>'url(#'+id+key+')'
+ const icon=['M0 -9Q-14 3 0 10Q14 3 0 -9M0 -4V9','M-5 -3a3 3 0 1 0 .1 0M4 -3a3 3 0 1 0 .1 0M0 4a3 3 0 1 0 .1 0','M0 -4C-14 -11 -9 12 0 8C9 12 14 -11 0 -4L4 -11','M-8 9L-4 -5H4L8 9ZM-3 -8H3M-6 -7L-12 -10M6 -7L12 -10'][k]
+ let body=''
+ if(bottle){
+ const shoulder=[53,63,45,57][k],w=[20,19,22,23][k]
+ body=`<path d="M32 10H48V34 C48 ${shoulder} ${40+w} ${shoulder-8} ${40+w} ${shoulder+12}V143Q${40+w} 150 54 150H26Q${40-w} 150 ${40-w} 143V${shoulder+12}C${40-w} ${shoulder-8} 32 ${shoulder} 32 34Z" fill="${fill('b')}" stroke="#fff5"/>
+ <path d="M35 17V38Q35 ${shoulder-3} ${45-w} ${shoulder+8}V139" fill="none" stroke="#fff5" stroke-width="3"/>
+ <rect x="30" y="6" width="20" height="${k===0?8:21}" rx="3" fill="${fill('f')}"/>
+ <path d="M31 33H49" stroke="${foil}" stroke-width="3"/>
+ <rect x="${41-w}" y="77" width="${2*w-2}" height="54" rx="${k===2?14:3}" fill="${i>=4?'#20182c':foil}" stroke="${foil}"/>
+ <g fill="${i>=4?foil:base}" text-anchor="middle" font-family="serif" font-weight="bold">
+ <text x="40" y="88" font-size="7">${i>=4?'✦ ♛ ✦':'✦'}</text>
+ <path transform="translate(40 101)" d="${icon}" fill="none" stroke="currentColor" color="${i>=4?foil:base}" stroke-width="1.7"/>
+ <text x="40" y="119" font-size="8" textLength="32" lengthAdjust="spacingAndGlyphs">${label.split(' ')[0].toUpperCase()}</text>
+ <text x="40" y="127" font-size="4">${i>=4?'PREMIUM':'ORIXE'}</text></g>`
+ }else{
+ const bowl=['M9 35H58V132Q58 140 51 140H16Q9 140 9 132Z','M14 20H66C77 76 63 88 40 95C17 88 3 76 14 20Z','M5 41H75L68 138H12Z','M23 7H57Q58 98 40 101Q22 98 23 7Z'][k]
+ const y=[49,49,94,22][k]
+ const foam=k===0?'<path d="M10 55V34Q13 19 24 28Q33 12 45 26Q61 19 58 45Q48 55 42 46Q39 65 34 48Q24 54 10 55" fill="#fff3cd"/>':''
+ body=`<clipPath id="${id}c"><path d="${bowl}"/></clipPath>
+ ${k===0?'<path d="M58 56H68Q77 56 74 75V96Q74 112 58 112" fill="none" stroke="#d7faff" stroke-width="7"/>':''}
+ ${k%2?'<path d="M40 91V139M19 143Q40 135 61 143Z" stroke="#f1faff" stroke-width="5"/>':''}
+ <path d="${bowl}" fill="#b9eaff33" stroke="${foil}" stroke-width="3"/>
+ <g clip-path="url(#${id}c)"><rect y="${y}" width="80" height="100" fill="${fill('l')}"/>
+ <ellipse cx="40" cy="${y}" rx="36" ry="3" fill="#fff5"/>
+ ${k===1?'':Array.from({length:16},(_,n)=>'<circle cx="'+(29+n*7%22)+'" cy="'+(y+6+n*13%56)+'" r="1.3" fill="#fffc"/>').join('')}
+ <path d="M${k===3?30:18} 10l2 111" stroke="#fffa" stroke-width="4"/></g>${foam}`
+ }
+ return `<svg viewBox="0 0 80 156" aria-label="${type} · ${label}" xmlns="http://www.w3.org/2000/svg"><defs>${grad('b',['#110f20',base,'#ffffff66',base,'#130e24'])}${grad('l',[base,liquid,liquid,base])}${grad('f',['#a76d37',foil,'#d5943f'])}</defs>${body}</svg>`
 }
-function resize(){W=Math.round(H*root.clientWidth/root.clientHeight);c.canvas.width=W*3;c.canvas.height=H*3;c.setTransform(3,0,0,3,0,0);town()}
-onresize=resize
-function frame(ms){
- if(!playing)return
- elapsed+=Math.min(.06,(ms-prev)/1000);prev=ms
- let k=level/(level+4),t=elapsed*(1.55+4*k),s=hitAt===null?0:Math.min(1,(elapsed-hitAt)*1.6)
- let width=root.clientWidth,height=root.clientHeight
- radius=Math.min(width*.14,height*.1,62)*(1-.32*k)
- aimX=width*(.5+(.21+.11*k)*Math.sin(t)+.035*k*Math.sin(3*t))
- aimY=height*(.49+(.045+.105*k)*Math.cos(1.47*t)+.026*k*Math.sin(t*4))
- let size=height/H,scale=radius/(size*25)
- c.save();c.translate(W/2,135);c.rotate(k*.075*Math.sin(elapsed*3));c.translate(-W/2,-135);city(elapsed);c.restore()
- c.save();c.translate((aimX*(1-s)+width*.5*s)/size,(aimY*(1-s)+height*.38*s)/size)
- c.scale(scale*(1+s),scale*(1+s));c.rotate(.14*Math.sin(t*2)-s*.7);c.translate(0,50);glass(elapsed,s);c.restore()
- Object.assign($('target').style,{left:aimX+'px',top:aimY+'px',width:radius*2+'px',height:radius*2+'px'})
- if(!result||s>0&&s<1)animation=requestAnimationFrame(frame)
+let collection={},rolls={}
+try{collection=JSON.parse(localStorage.getItem('bodega-v1'))||{};rolls=JSON.parse(localStorage.getItem('tiradas-v1'))||{}}catch{}
+function persistDrinks(){
+ try{localStorage.setItem('bodega-v1',JSON.stringify(collection));localStorage.setItem('tiradas-v1',JSON.stringify(rolls))}catch{}
 }
-function finish(success){
- result=success?'win':'loss';win=success;$('target').hidden=true
- if(success){hitAt=elapsed;done.add(selected.id);save();tone(860);navigator.vibrate?.(80)}
- $('tip').textContent=success?'¡Dentro! +1 bar · Trago virtual':'¡Se te escapó la copa!'
- $('again').hidden=false;$('again').textContent=success?'Volver al mapa':'Reintentar'
+function drawDrink(){
+ let n=Math.random()*100
+ return drinks.findIndex(d=>(n-=d[2])<0)
 }
-$('scene').onpointerdown=$('target').onpointerdown=e=>{
- if(!playing||result||elapsed<lock)return
- if(gps&&!ready()){leave();return}
- let r=$('scene').getBoundingClientRect()
- if(Math.hypot(e.clientX-r.left-aimX,e.clientY-r.top-aimY)<=radius){finish(true);return}
- lock=elapsed+.24;tone(108);attempts--;$('tries').textContent='♥ '.repeat(attempts)+'♡ '.repeat(3-attempts)
- $('tip').textContent='¡Casi! Anticipa el movimiento'
- if(!attempts)finish(false)
+function albumCount(){$('album').textContent='Bodega '+Object.keys(collection).length+'/8'}
+$('album').onclick=()=>{
+ if(busy||playing)return
+ $('total').textContent='Mi bodega · '+Object.keys(collection).length+'/8'
+ $('shelfHelp').textContent='Una bebida aleatoria por bar superado. Elige cualquiera para ensayar sin sumar premios.'
+ $('cards').replaceChildren()
+ drinks.forEach(([type,name,chance],i)=>{
+  let card=document.createElement('button')
+  card.innerHTML=art(i,true)+art(i)+'<small style="color:'+(i>=4?'#ffda76':'#65f4d0')+'">'+rate(i)+' · '+chance+' %</small><b>'+name+'</b>'+type+' · ×'+(collection[i]||0)
+  card.onclick=()=>{$('shelf').close();audioStart();startGame(i)}
+  $('cards').append(card)
+ })
+ $('shelf').showModal()
 }
-function leave(){cancelAnimationFrame(animation);playing=false;$('fight').hidden=true;win=false;if(done.has(selected.id)&&bars.some(b=>!done.has(b.id)))$('next').onclick();else render()}
-$('close').onclick=leave
-$('again').onclick=()=>{if(result==='loss'&&(!gps||ready()))startGame();else leave()}
+$('shut').onclick=()=>$('shelf').close()
+let attempts,result='',level,drinkIndex,trial=false,held=null,pathPoints=[],bottomY,topY,tolerance,progress=0,penalty=0,peak=0,flip=1,roundKey
+function resize(){
+ W=Math.round(H*root.clientWidth/root.clientHeight)
+ c.canvas.width=W*3;c.canvas.height=H*3;c.setTransform(3,0,0,3,0,0);town()
+ if(playing&&!result){held=null;layoutTrail()}
+}
+let lastSize=''
+new ResizeObserver(()=>{
+ const size=root.clientWidth+'x'+root.clientHeight
+ if(size!==lastSize){lastSize=size;resize()}
+}).observe(root)
+function startGame(sample){
+ trial=Number.isInteger(sample)
+ if(!trial&&(!selected||done.has(selected.id)||gps&&!ready())){render();return}
+ playing=true;result='';win=false;attempts=3;held=null
+ level=trial?sample:done.size
+ roundKey=trial?'':(gps?'gps:':'demo:')+selected.id
+ drinkIndex=trial?sample:(rolls[roundKey]??=drawDrink())
+ persistDrinks()
+ flip=Math.random()<.5?1:-1
+ const [type,name,chance]=drinks[drinkIndex]
+ $('fight').hidden=false;$('again').hidden=$('reward').hidden=true
+ $('stage').textContent=(trial?'Ensayo':rate(drinkIndex))+' · '+type+' · '+chance+' %'
+ $('venue').textContent=name
+ $('bottle').innerHTML=art(drinkIndex,true)
+ $('fight').classList.remove('pouring')
+ $('tries').textContent='♥ ♥ ♥ · Nivel '+(level+1)
+ $('tip').textContent='Arrastra desde la flecha ↑ hasta la estrella.'
+ tone(520);resize()
+}
+function layoutTrail(){
+ const w=root.clientWidth,h=root.clientHeight,k=level/(level+5)
+ hand.style.width=w+'px';hand.style.height=h+'px'
+ const density=Math.min(2,window.devicePixelRatio||1)
+ hand.width=Math.round(w*density);hand.height=Math.round(h*density)
+ ctx.setTransform(hand.width/w,0,0,hand.height/h,0,0)
+ $('trail').setAttribute('viewBox','0 0 '+w+' '+h)
+ topY=$('info').offsetTop+$('info').offsetHeight+Math.min(64,h*.1)
+ bottomY=h-Math.min(222,Math.max(112,h*.25))
+ tolerance=Math.max(13,Math.min(w*.085,h*.055,35)*(1-.55*k))
+ const amp=Math.min(w*.34,(bottomY-topY)*.31)*(.52+.48*k)
+ pathPoints=Array.from({length:121},(_,j)=>{
+  const t=j/120,angle=t*(1.9+2.6*k)*Math.PI
+  return [w/2+flip*amp*(.66+.34*t)*Math.sin(angle),bottomY-(bottomY-topY)*t]
+ })
+ const d='M'+pathPoints.join(' L')
+ for(const id of ['rim','lane','guide'])$(id).setAttribute('d',d)
+ $('rim').setAttribute('stroke-width',tolerance*2+4)
+ $('lane').setAttribute('stroke-width',tolerance*2)
+ $('goal').setAttribute('cx',pathPoints[120][0]);$('goal').setAttribute('cy',topY)
+ $('star').setAttribute('x',pathPoints[120][0]);$('star').setAttribute('y',topY+7)
+ city(2.6);resetTrace()
+}
+const hand=$('vessel'),ctx=hand.getContext('2d')
+let pouring,glassX,glassY
+const clamp=v=>Math.min(1,Math.max(0,v))
+const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
+function drawHand(x,y,angle=0,zoom=1,drain=0,flow=0,time=0){
+ const g=ctx,w=root.clientWidth,h=root.clientHeight,k=drinkIndex%4
+ const scale=Math.min(w/375,h/770,1.3)*zoom
+ const [r,depth,grip,handX,head]=[[29,112,62,46,16],[29,78,101,0,29],[31,112,78,16,48],[18,96,113,0,14]][k]
+ const liquid=drinks[drinkIndex][3],edge=drinkIndex>=4?'#ffe195':'#dbfaff'
+ const outline='#4c2133'
+ g.clearRect(0,0,w,h)
+ function path(d,f,s,b=1){
+  const p=new Path2D(d)
+  if(f){g.fillStyle=f;g.fill(p)}
+  if(s){g.lineWidth=b;g.strokeStyle=s;g.stroke(p)}
+  return p
+ }
+ function grad(a,b,...stops){
+  let p=g.createLinearGradient(a,0,b,0)
+  stops.forEach((v,j)=>p.addColorStop(j/(stops.length-1),v))
+  return p
+ }
+ function oval(a,b,rx,ry,color){
+  g.beginPath();g.ellipse(a,b,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill()
+ }
+ g.save();g.translate(x,y);g.scale(scale,scale);g.rotate(angle);g.lineJoin='round';g.lineCap='round'
+ const skin=grad(-15,55,'#ac4e43','#ffbd88','#f69869','#b34545')
+ // El antebrazo gira menos que la muñeca para permanecer unido al borde de la cámara.
+ g.save();g.translate(handX,grip);g.translate(30,26)
+ const wristX=x+scale*((handX+30)*Math.cos(angle)-(grip+26)*Math.sin(angle))
+ const wristY=y+scale*((handX+30)*Math.sin(angle)+(grip+26)*Math.cos(angle))
+ const armDirection=Math.atan2(wristX-w*.59,Math.max(h-wristY,100))
+ g.rotate(armDirection-angle)
+ path('M-25 -5L-25 61H27L26 -8Z',skin,outline,2)
+ path('M-30 32Q-57 155 -86 1100H86Q57 155 31 32Q0 24 -30 32Z',grad(-33,33,'#171633','#434277','#6761a2','#31285f','#191832'),outline,2)
+ path('M-32 31Q0 22 32 31L33 52Q0 44 -33 52Z','#383269','#161331',2)
+ path('M-31 34Q0 26 31 34',null,'#fbba63',4)
+ for(let j=-27;j<30;j+=6)path('M'+j+' 38v8',null,'#756397',1.8)
+ g.restore()
+ g.save();g.translate(handX,grip)
+ path('M-9 12 Q-20 -20 2 -28 Q21 -38 34 -20 L55 5 Q64 24 48 38 Q33 53 5 35Z',skin,outline,2)
+ g.restore()
+ const crystal=grad(-r,r,'#cfffff9e','#ffffff20','#619bee24','#ffffff12','#ffffff85')
+ if(k===0)path('M28 24H46Q58 24 58 38V79Q58 94 46 94H28',null,edge,9)
+ if(k%2){
+  path('M-3 '+(depth-3)+'H3V133L24 138Q0 145 -24 138L-3 133Z',crystal,edge,1.8)
+  oval(0,138,21,2,'#ffffff8c')
+ }
+ const shape=['M-29 0H29V105Q29 112 22 112H-22Q-29 112 -29 105Z','M-29 0H29C40 52 28 73 0 78C-28 73 -40 52 -29 0Z','M-31 0H31L26 112H-26Z','M-18 0H18Q20 91 0 96Q-20 91 -18 0Z'][k]
+ let bowl=path(shape,crystal,edge,2)
+ g.save();g.clip(bowl)
+ // La superficie se mantiene horizontal en el espacio de la cámara.
+ const lip=-r*Math.sin(angle)
+ const surface=Math.max(lip,head*Math.cos(angle))
+ if(drain<1){
+  g.save();g.rotate(-angle)
+  g.fillStyle=grad(-r,depth*.7,drinks[drinkIndex][4],liquid,liquid,'#ffefe988')
+  g.fillRect(-180,surface,360,180)
+  oval(0,surface,152,2.4,'#fff6')
+  if(k===0){g.fillStyle='#ffedc8';g.fillRect(-160,surface-12,320,12)}
+  if(k!==1)for(let j=0;j<28;j++){
+   let yy=surface+4+(j*13+90-(time*25)%90)%90
+   oval(Math.sin(j*23)*r*.9,yy,1,1.3,'#fffc')
+  }
+  g.restore()
+ }
+ path('M'+(-r+5)+' 5l4 79',null,'#fff9',4)
+ path('M'+(r-6)+' 5l-3 70',null,'#fff7',1.6)
+ if(k===0)for(let j=-20;j<=20;j+=10)path('M'+j+' 34v50',null,'#fff3',3)
+ g.restore()
+ if(k===0&&drain<.14)for(let j=0;j<7;j++)oval(-25+j*8,1,7,5+Math.sin(j*3)*3,'#fff4d8')
+ g.beginPath();g.ellipse(0,0,r,4.2,0,0,Math.PI*2);g.strokeStyle=edge;g.lineWidth=2;g.stroke()
+ if(drinkIndex>=4)path('M'+(-r+1)+' 7H'+(r-1),null,'#ffd56a',2)
+ g.save();g.translate(handX,grip)
+ for(let j=0;j<4;j++){
+  g.save();g.translate(j*2-4,-9+j*11);g.rotate(-.12)
+  path('M26 -7Q35 -1 26 6L1 7Q-12 6 -10 -3Q-9 -9 1 -8Z',grad(-10,30,'#ce7052','#ffbc88','#e88360','#af4841'),outline,1.4)
+  path('M-7 -4Q-4 -7 2 -5L3 1Q-6 4 -7 -4','#ffd4ad')
+  g.restore()
+ }
+ path('M45 17 Q38 -17 13 -25 Q-1 -31 -7 -23 Q-12 -14 2 -9 L18 1 Q8 19 27 33',skin,outline,1.9)
+ path('M-5 -22Q-3 -28 6 -22L11 -18L5 -12Q-6 -15 -5 -22','#ffceaa')
+ path('M23 3Q13 17 26 26',null,'#ce614e',2)
+ g.restore();g.restore()
+ // Proyección de la boca del vaso al acercarse a los labios.
+ const front=smooth((time-.18)/.83)
+ const rx=r*scale,ry=rx*(.13+.74*front)
+ const ca=Math.cos(angle),sa=Math.sin(angle)
+ const low=Math.hypot(rx*sa,ry*ca)
+ const spout=x+(rx*rx-ry*ry)*sa*ca/low
+ if(front>0){
+  g.save();g.translate(x,y);g.rotate(angle);g.globalAlpha=front
+  const rim=new Path2D();rim.ellipse(0,0,rx,ry,0,0,Math.PI*2)
+  g.fillStyle=grad(-rx,rx,'#556a8f','#27233e','#493966','#abc5df');g.fill(rim)
+  g.save();g.clip(rim);g.rotate(-angle)
+  const surfaceY=low*(-.54+1.54*drain)
+  g.fillStyle=grad(-rx,rx,drinks[drinkIndex][4],liquid,liquid,drinks[drinkIndex][4])
+  g.fillRect(-rx,surfaceY,2*rx,2*ry+rx)
+  g.fillStyle=k===0?'#fff4d5':'#fff9'
+  g.fillRect(-rx,surfaceY,rx*2,k===0?10:2)
+  for(let n=0;n<19;n++)oval(Math.sin(n*8)*rx,surfaceY+5+(n*11+time*44)%Math.max(1,ry),1.6,1.6,'#ffffff8a')
+  g.restore()
+  g.strokeStyle=edge;g.lineWidth=3.5;g.stroke(rim)
+  g.beginPath();g.ellipse(0,0,rx*.93,ry*.92,0,Math.PI,Math.PI*1.72);g.strokeStyle='#fffb';g.stroke()
+  g.restore()
+ }
+ if(flow>0){
+  const a=spout,b=y+low-2
+  const length=(h-b+36)*clamp(flow*3),width=scale*(5+flow*6)
+  g.save();g.translate(a,b)
+  const dx=w*.47-a,twist=Math.sin(time*23)*3
+  const stream=new Path2D()
+  for(let side of [1,-1])for(let n=0;n<=40;n++){
+   const u=side===1?n/40:1-n/40
+   const px=dx*u*u-6*Math.sin(u*3.14)+twist*u+width*side*(.6+u*.88)
+   stream.lineTo(px,length*u)
+  }
+  g.fillStyle=grad(-width*3,width,drinks[drinkIndex][4],liquid,liquid);g.fill(stream)
+  oval(0,0,width*.65,width*.56,liquid);g.clip(stream)
+  for(let i=0;i<32;i++)oval(Math.sin(i)*10-10,(time*500+i*43)%h,2,9,'#ffffff78')
+  g.restore()
+ }
+}
+function pour(){
+ const t0=performance.now(),w=root.clientWidth,h=root.clientHeight
+ $('fight').classList.add('pouring')
+ function tick(now){
+  const t=(now-t0)/1000,approach=smooth(t/.65),tilt=smooth((t-.24)/1.45),end=smooth((t-1.6)/.45)
+  const a=-1.48*tilt+end*.35
+  const toward=smooth((t-.18)/1.28)
+  const x=glassX+(w*.34-glassX)*approach+w*.075*toward
+  const y=glassY+(h*.36-glassY)*approach+h*.25*toward+h*.07*end
+  const k=drinkIndex%4
+  const spill=Math.atan2([16,29,48,14][k],[29,29,31,18][k])
+  const start=.24+1.45*(.5-Math.sin(Math.asin(1-2*spill/1.74)/3))
+  const drain=smooth((t-start)/(1.55-start)),flow=smooth((t-start)/.15)*(1-smooth((t-1.42)/.22))
+  drawHand(x,y,a,1+approach*.23+toward*.82,drain,flow,t)
+  if(t<2.04)pouring=requestAnimationFrame(tick)
+  else $('reward').hidden=false
+ }
+ pouring=requestAnimationFrame(tick)
+}
+
+function moveGlass(x,y){
+ glassX=x;glassY=y
+ $('grip').style.left=x+'px';$('grip').style.top=y+'px'
+ drawHand(x,y,Math.sin(progress*11)*.08,1,0,0,0)
+ $('progress').setAttribute('d','M'+pathPoints.slice(0,1+Math.floor(progress*120)).join(' L'))
+}
+function resetTrace(){progress=penalty=peak=0;moveGlass(...pathPoints[0])}
+function miss(){
+ held=null;attempts--;tone(125);navigator.vibrate?.(45)
+ $('tries').textContent='♥ '.repeat(attempts)+'♡ '.repeat(3-attempts)+'· Nivel '+(level+1)
+ $('tip').textContent=attempts?'Vuelve a empezar desde la copa. No levantes el dedo.':'Se acabaron los intentos.'
+ resetTrace()
+ if(!attempts){result='loss';$('again').hidden=false;$('again').textContent='Reintentar'}
+}
+function won(){
+ result='win';held=null
+ if(!trial){
+  done.add(selected.id);save()
+  collection[drinkIndex]=(collection[drinkIndex]||0)+1
+  delete rolls[roundKey];persistDrinks();albumCount()
+ }
+ tone(840);navigator.vibrate?.(90)
+ $('quality').textContent=(trial?'Ensayo':rate(drinkIndex))+' · '+drinks[drinkIndex][2]+' %'
+ $('pair').innerHTML=art(drinkIndex,true)+art(drinkIndex)
+ $('won').textContent=drinks[drinkIndex][1]
+ $('detail').textContent='Precisión '+Math.round(100*(1-penalty))+' % · '+(trial?'Sin premio en ensayo':collection[drinkIndex]===1?'¡Nueva en tu bodega!':'En tu bodega ×'+collection[drinkIndex])
+ pour()
+}
+let offsetX,offsetY,prevX,prevY,grabbing
+const allowed=()=>trial||!gps||ready()
+$('trail').onpointerdown=e=>{
+ if(held!==null||result||!playing||!allowed())return
+ const r=$('trail').getBoundingClientRect()
+ offsetX=e.clientX-r.left-pathPoints[0][0];offsetY=e.clientY-r.top-bottomY
+ const unit=Math.min(root.clientWidth/375,root.clientHeight/770,1.3)
+ if(Math.abs(offsetX)>Math.max(40,unit*(drinkIndex%4===0?94:60))||offsetY< -32||offsetY>unit*145)return
+ e.preventDefault()
+ grabbing=offsetY>tolerance||Math.abs(offsetX)>tolerance
+ held=e.pointerId
+ try{$('trail').setPointerCapture(held)}catch{}
+ audioStart()
+ ;[prevX,prevY]=pathPoints[0]
+ $('tip').textContent='Sigue el centro de la línea'
+}
+function trace(e){
+ if(held!==e.pointerId||result||!playing)return
+ if(!allowed()){leave();return}
+ const r=$('trail').getBoundingClientRect()
+ const x=e.clientX-r.left,y=e.clientY-r.top
+ // Admitir agarre en el cuerpo o el asa. El dedo cruza la salida antes de puntuar.
+ if(grabbing){
+  if(y>bottomY+8){
+   if(Math.abs(x-pathPoints[0][0])>110||y>bottomY+190)miss()
+   return
+  }
+  grabbing=false
+ }
+ // Muestrear también los segmentos entre eventos para impedir atajos rápidos.
+ const steps=Math.ceil(Math.hypot(x-prevX,y-prevY)/3)
+ for(let j=1;j<=steps;j++){
+  const a=prevX+(x-prevX)*j/steps,b=prevY+(y-prevY)*j/steps
+  let nearest=Infinity,index=0
+  for(let n=0;n<pathPoints.length;n++){
+   const dx=pathPoints[n][0]-a,dy=pathPoints[n][1]-b,d=dx*dx+dy*dy
+   if(d<nearest){nearest=d;index=n}
+  }
+  if(nearest>(tolerance+4)**2){miss();return}
+  progress=index/120
+  if(progress>peak){penalty+=Math.min(1,Math.sqrt(nearest)/tolerance)*(progress-peak);peak=progress}
+  if(index>=115&&Math.hypot(a-pathPoints[120][0],b-topY)<=25){moveGlass(...pathPoints[120]);won();return}
+ }
+ prevX=x;prevY=y;moveGlass(x,y)
+}
+$('trail').onpointermove=trace
+$('trail').onpointerup=e=>{trace(e);if(held===e.pointerId)miss()}
+$('trail').onpointercancel=$('trail').onlostpointercapture=e=>{if(held===e.pointerId&&e.target===$('trail'))miss()}
+function leave(){
+ cancelAnimationFrame(pouring)
+ held=null;playing=false;$('fight').hidden=true
+ const advance=!trial&&selected&&done.has(selected.id)&&bars.some(b=>!done.has(b.id))
+ trial=false
+ if(advance)$('next').onclick();else render()
+}
+$('close').onclick=$('backMap').onclick=leave
+$('again').onclick=()=>{if(!allowed())leave();else startGame(trial?drinkIndex:undefined)}
+albumCount()
 let follow=true,streets=[],street=null,line,layers,covered=true,aerial=true,leaflet
 try{aerial=localStorage.getItem('vista')!=='calles'}catch{}
 let map,layer,dots,player,watch,pos,origin,anchor,since,latest,loading=false,error='',attempt=0,announced='',timer
@@ -403,7 +707,7 @@ function ready(){return fresh()&&selected&&dist(pos,selected)<=35&&Date.now()-si
 function gpsMessage(){
  if(!fresh())return error||'Esperando una señal GPS precisa…'
  if(!selected)return error||(loading?'Buscando bares…':'No hay bares registrados a menos de 900 m.')
- if(ready())return '¡Parada detectada! Toca la copa para acertar.'
+ if(ready())return '¡Parada detectada! Sube la copa siguiendo la línea.'
  let d=dist(pos,selected)
  return d>35?Math.round(d)+' m · Detente a menos de 35 m para jugar.':'Quédate quieto 5 segundos mientras se confirma el GPS.'
 }
@@ -617,7 +921,7 @@ async function search(p){
 }
 function check(){
  if(!gps)return
- if(playing){if(!result&&!ready())leave();return}
+ if(playing){if(!result&&!allowed())leave();return}
  if(fresh()){
  if(!loading&&(!origin||dist(pos,origin)>450)&&Date.now()-attempt>30000)search(pos)
  let near=bars.filter(b=>!done.has(b.id)&&dist(pos,b)<=35).sort((a,b)=>dist(pos,a)-dist(pos,b))[0]
@@ -830,5 +1134,9 @@ $('goCam').onclick=()=>{
  }
 }
 
-resize();openMap()
+resize()
+if(location.hostname==='htmlpreview.github.io'||location.hash==='#prueba'){
+ load();selected=bars.find(b=>!done.has(b.id))||bars[0];render()
+ if(done.size<6)startGame()
+}else openMap()
 </script></html>
