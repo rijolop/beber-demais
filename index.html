@@ -46,24 +46,28 @@ dialog{background:#201c3a;color:white;border:1px solid #9580cc;border-radius:25p
 #credit{position:absolute;right:0;bottom:0;background:#fff;color:#272334;z-index:2;padding:2px 6px;font-size:10px}
 #credit a{color:inherit}
 #world .pin{font:800 13px system-ui}
-#world .hero{filter:drop-shadow(0 6px 6px #38233a6b)}
+#world .hero{filter:drop-shadow(0 8px 8px #180c2c99)}
 #world .hero:before{animation:pulse 2.2s ease-out infinite}
-@keyframes pulse{from{scale:.6}to{scale:1.55;opacity:.1}}
+#world .hero.walking svg{animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{from{translate:0 0;rotate:-2deg}to{translate:0 -5px;rotate:2deg}}
+@keyframes pulse{from{scale:.55;opacity:.9}to{scale:1.7;opacity:.05}}
 #tools{top:84px}#tools button{box-shadow:0 3px 12px #23112f45}
 #tools #three{background:#236256}
+#tools #goCam.active{background:#5d38c7;border-color:#bba2ff}
 footer{backdrop-filter:blur(14px);background:#181630ed}
+#world .pin.selected:before{content:'';position:absolute;left:50%;bottom:24px;width:28px;height:130px;transform:translateX(-50%);background:linear-gradient(to top,#ffe27a88,#59ffd633 55%,transparent);border-radius:14px;pointer-events:none;z-index:-1;filter:blur(3px);animation:beam 2.4s ease-in-out infinite alternate}
+@keyframes beam{from{opacity:.55;height:110px}to{opacity:.95;height:145px}}
 #world .pin.selected svg{animation:float 2s ease-in-out infinite}
 @keyframes float{50%{translate:0 -6px}}
-@media(prefers-reduced-motion:reduce){#world .hero:before,#world .pin.selected svg{animation:none}}
+@media(prefers-reduced-motion:reduce){#world .hero:before,#world .hero.walking svg,#world .pin.selected svg,#world .pin.selected:before{animation:none}}
 #world .pin:not(.selected) svg{width:37px}
 #world .pin:not(.selected) span{display:none}
 #world .pin:not(.selected){padding:4px}
-#world.loaded:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#23184485,transparent 24%,transparent 72%,#14213b5e)}
+#world.loaded:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1a113b99,transparent 26%,transparent 74%,#0f1b336b)}
 #world .maplibregl-marker{z-index:1}
 #world .maplibregl-marker:has(.hero){z-index:2}
 #scene{image-rendering:auto}
 #mapsLink{color:#86e8d1}#lookup{margin-bottom:10px;font-size:13px}#rename{padding:7px 12px}
-#alias{user-select:text;font:16px system-ui;width:100%;margin:12px 0;padding:12px;border-radius:10px;border:none}
 #album{padding:5px 10px;font-size:12px;color:#ffdd85}
 #scene{filter:brightness(.68)}
 #info{display:flex;align-items:center;text-align:left;top:2%;padding:7px 12px;gap:8px;border:1px solid #ffffff36;z-index:2}
@@ -99,12 +103,31 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 #rim{stroke:#d9fffa99}#lane{stroke:#152037aa}#guide{stroke:#fff8cc}
 #progress{stroke:#54ffdc}
 #scene{filter:brightness(.85)}
+#alias,#avatarName{user-select:text;font:16px system-ui;width:100%;margin:12px 0;padding:12px;border-radius:10px;border:none;background:#14102a;color:#fff}
+#avatarBtn{padding:4px;width:44px;height:44px;display:grid;place-items:center;flex:none}
+#avatarBtn svg{width:32px;height:34px;display:block}
+.hero .nick{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);background:#161331eb;border:1px solid #59ffd688;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#avatarDialog{max-width:min(380px,94vw);max-height:92dvh;overflow-y:auto;padding:20px}
+#avatarDialog small{display:block;text-align:center}
+#avatarDialog h2{text-align:center;margin:4px 0 10px}
+.av-preview{width:112px;height:122px;margin:0 auto 10px;border-radius:22px;background:radial-gradient(circle at 50% 65%,#4bffda30,#2a2356 72%);border:2px solid #59ffd666;display:grid;place-items:center}
+.av-preview svg{width:84px;height:98px;filter:drop-shadow(0 6px 8px #0d0826aa)}
+.av-label{display:block;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#bdb5e0;margin:10px 0 6px;font-weight:800}
+.av-chips{display:flex;flex-wrap:wrap;gap:6px}
+.av-chips button{padding:7px 11px;font-size:13px;border-radius:14px;background:#2b254b;border:1px solid #ffffff22}
+.av-chips button.active{background:#ffcf54;color:#271a35;border-color:#ffcf54}
+.av-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.av-swatches button{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid #ffffff44}
+.av-swatches button.active{border-color:#fff;box-shadow:0 0 0 3px #59ffd6}
+#avatarName{margin:4px 0 14px;padding:10px 12px}
+#avatarDialog .row{margin-top:6px;gap:8px}
+#avatarRandom{flex:0 0 auto;padding:12px 14px}
 </style>
 <main>
 <canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div><div id="world" hidden></div>
 <div id="credit" hidden><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Bares: <a href="https://overturemaps.org/">Overture Maps</a></div>
-<header><div class="logo">BEBER<br><em>DEMAIS</em></div><button id="mode">◎ Usar GPS</button><button id="sound" aria-label="Cambiar sonido">♪</button></header>
-<div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
+<header><div class="logo">BEBER<br><em>DEMAIS</em></div><button id="mode">◎ Usar GPS</button><button id="avatarBtn" aria-label="Personalizar avatar" title="Personalizar avatar"></button><button id="sound" aria-label="Cambiar sonido">♪</button></header>
+<div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="goCam" hidden title="Seguir tu posición con cámara inclinada">🧭 Vista GO</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
 <footer>
 <div class="row"><small id="tag">Ruta de práctica</small><button id="album">Bodega</button><span id="count"></span></div>
 <h2 id="name"></h2><p id="message" aria-live="polite"></p>
@@ -112,6 +135,17 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 <div class="row"><button id="go"  class="gold"></button><button id="next">Otro bar</button></div>
 </footer>
 <dialog id="editName"><form method="dialog"><label>Nombre del bar<input id="alias" maxlength="70" autocomplete="off"></label><p>Solo se guarda en este dispositivo. Deja el campo vacío para quitar tu nombre personalizado.</p><div class="row"><button value="save" class="gold">Guardar</button><button value="cancel">Cancelar</button></div></form></dialog>
+<dialog id="avatarDialog"><form method="dialog">
+<small>Tu personaje</small><h2>Creador de avatar</h2>
+<div class="av-preview" id="avPreview"></div>
+<span class="av-label">Personaje</span><div class="av-chips" id="avSpecies"></div>
+<span class="av-label">Color</span><div class="av-swatches" id="avFur"></div>
+<span class="av-label">Ropa</span><div class="av-swatches" id="avCoat"></div>
+<span class="av-label">Bufanda</span><div class="av-swatches" id="avScarf"></div>
+<span class="av-label">Accesorio</span><div class="av-chips" id="avAcc"></div>
+<label class="av-label" for="avatarName">Tu nombre (opcional)</label><input id="avatarName" maxlength="16" placeholder="Ej. Ana, Martín…" autocomplete="off">
+<div class="row"><button type="button" id="avatarRandom" title="Avatar aleatorio">🎲</button><button value="cancel">Cancelar</button><button value="save" class="gold">Guardar</button></div>
+</form></dialog>
 <dialog id="shelf"><button id="shut" style="float:right">✕</button><small>Botellas virtuales</small><h2 id="total"></h2>
 <p id="shelfHelp"></p><div id="cards"></div></dialog>
 <section id="fight" hidden>
@@ -146,7 +180,87 @@ for(let i=-60;i<W+60;i+=33)rect(i,223,4,110,'#15102d')
 rect(-60,219,W+120,8,'#17102c');rect(-60,219,W+120,2,'#b15185')
 for(let i=-60;i<W+60;i++){let y=7+16*Math.sin(i/W*6.28)**2;rect(i,y,1,2,'#1c1236');if(i%19===0){rect(i,y,2,5,'#18112d');disk(i,y+6,6,'#ffe77625');disk(i,y+6,2,i%38?'#ff8b92':'#ffe988')}}
 }
-const fox='<div class="hero"><svg viewBox="0 0 68 80"><g stroke="#28193b" stroke-width="3" stroke-linejoin="round"><path fill="#f88538" d="M43 69Q68 73 65 43Q47 47 43 69"/><path fill="#fff5c9" d="M64 54L56 48L65 43Z"/><path fill="#211c45" d="M20 53H45L49 77H35L32 69L29 77H16Z"/><path fill="#49d6bd" d="M23 41L12 62L22 65L26 59H42L48 65L55 60L43 41Z"/><path fill="#ffac46" d="M7 33L10 3L26 16H42L57 3L60 32L65 37L43 51H25L3 37Z"/><path fill="#fff1d2" stroke="none" d="M7 36Q21 27 34 39Q47 27 61 36L42 49H25Z"/><path d="M21 27v6m25-6v6M31 38h6l-3 3Z" stroke-linecap="round"/><path fill="#f65480" d="M18 45Q34 51 49 45L47 53Q33 59 19 53Z"/></g></svg></div>'
+const AV_SPECIES=[['fox','Zorro'],['cat','Gato'],['bear','Oso'],['bunny','Conejo'],['frog','Rana']]
+const AV_FURS=[
+ {id:'orange',body:'#ffac46',tail:'#f88538',light:'#fff1d2'},
+ {id:'lilac',body:'#a983ff',tail:'#7d56db',light:'#efe6ff'},
+ {id:'mint',body:'#4fd8bf',tail:'#29b39a',light:'#dcfff7'},
+ {id:'cream',body:'#f5d6b0',tail:'#d9ab7c',light:'#fff6e8'},
+ {id:'pink',body:'#ff8ab8',tail:'#e65d94',light:'#ffe3ee'},
+ {id:'sky',body:'#6cc5ff',tail:'#3f9be0',light:'#e3f5ff'}
+]
+const AV_COATS=['#49d6bd','#ff5f8d','#ffcf54','#4a63d8','#ff8450','#9e7bff']
+const AV_SCARFS=['#f65480','#ffcf54','#59ffd6','#ff5252','#b388ff','#f5f2ff']
+const AV_ACC=[['none','Nada'],['party','Gorro'],['shades','Gafas'],['crown','Corona'],['bowtie','Pajarita'],['beanie','Lana']]
+const AV_DEFAULT={species:'fox',fur:'orange',coat:'#49d6bd',scarf:'#f65480',acc:'none',name:''}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+let avatar={...AV_DEFAULT},draftAvatar={...AV_DEFAULT}
+function loadAvatar(){
+ try{
+  let s=JSON.parse(localStorage.getItem('avatar-v1')||'null')
+  if(s&&typeof s==='object'){
+   avatar={
+    species:AV_SPECIES.some(x=>x[0]===s.species)?s.species:AV_DEFAULT.species,
+    fur:AV_FURS.some(x=>x.id===s.fur)?s.fur:AV_DEFAULT.fur,
+    coat:AV_COATS.includes(s.coat)?s.coat:AV_DEFAULT.coat,
+    scarf:AV_SCARFS.includes(s.scarf)?s.scarf:AV_DEFAULT.scarf,
+    acc:AV_ACC.some(x=>x[0]===s.acc)?s.acc:AV_DEFAULT.acc,
+    name:typeof s.name==='string'?s.name.trim().slice(0,16):''
+   }
+  }
+ }catch{}
+}
+function saveAvatar(){try{localStorage.setItem('avatar-v1',JSON.stringify(avatar))}catch{}}
+function avatarSvg(a){
+ let f=AV_FURS.find(x=>x.id===a.fur)||AV_FURS[0],sp=a.species
+ let tail=sp==='fox'?`<path fill="${f.tail}" d="M43 69Q68 73 65 43Q47 47 43 69"/><path fill="#fff5c9" d="M64 54L56 48L65 43Z"/>`:
+  sp==='cat'?`<path fill="none" stroke="${f.tail}" stroke-width="6" stroke-linecap="round" d="M45 64Q64 60 60 44"/>`:
+  sp==='bunny'?`<circle cx="51" cy="64" r="6" fill="#fff5f0"/>`:''
+ let head=sp==='fox'?`<path fill="${f.body}" d="M7 33L10 3L26 16H42L57 3L60 32L65 37L43 51H25L3 37Z"/><path fill="${f.light}" stroke="none" d="M7 36Q21 27 34 39Q47 27 61 36L42 49H25Z"/>`:
+  sp==='cat'?`<path fill="${f.body}" d="M12 29L13 5L27 16H41L55 5L56 29Q56 48 34 49Q12 48 12 29Z"/><path fill="#ffb3c6" stroke="none" d="M17 20L17 11L25 18ZM51 20L51 11L43 18Z"/><ellipse cx="34" cy="39" rx="14" ry="8" fill="${f.light}" stroke="none"/>`:
+  sp==='bear'?`<circle cx="15" cy="14" r="9" fill="${f.tail}"/><circle cx="53" cy="14" r="9" fill="${f.tail}"/><ellipse cx="34" cy="31" rx="24" ry="20" fill="${f.body}"/><ellipse cx="34" cy="39" rx="11" ry="8" fill="${f.light}" stroke="none"/>`:
+  sp==='bunny'?`<ellipse cx="22" cy="13" rx="6" ry="15" transform="rotate(-10 22 13)" fill="${f.body}"/><ellipse cx="46" cy="13" rx="6" ry="15" transform="rotate(10 46 13)" fill="${f.body}"/><ellipse cx="22" cy="13" rx="2.8" ry="10" transform="rotate(-10 22 13)" fill="#ffb3c6" stroke="none"/><ellipse cx="46" cy="13" rx="2.8" ry="10" transform="rotate(10 46 13)" fill="#ffb3c6" stroke="none"/><ellipse cx="34" cy="33" rx="23" ry="18" fill="${f.body}"/><ellipse cx="34" cy="40" rx="12" ry="7" fill="${f.light}" stroke="none"/>`:
+  `<circle cx="19" cy="15" r="9" fill="${f.body}"/><circle cx="49" cy="15" r="9" fill="${f.body}"/><circle cx="19" cy="15" r="4" fill="#fff" stroke="none"/><circle cx="49" cy="15" r="4" fill="#fff" stroke="none"/><ellipse cx="34" cy="32" rx="25" ry="17" fill="${f.body}"/><ellipse cx="34" cy="38" rx="18" ry="7" fill="${f.light}" stroke="none"/>`
+ let face=sp==='frog'?`<circle cx="19" cy="15" r="2.2" fill="#28193b" stroke="none"/><circle cx="49" cy="15" r="2.2" fill="#28193b" stroke="none"/><path fill="none" stroke-linecap="round" d="M25 36Q34 42 43 36"/>`:
+  `<path d="M21 27v6m25-6v6M31 38h6l-3 3Z" stroke-linecap="round"/>`
+ let acc=a.acc==='party'?`<path fill="#ff5f8d" d="M22 18L34 -4L46 18Z"/><path fill="#ffcf54" stroke="none" d="M27 11H41L38 6H30Z"/><circle cx="34" cy="-3" r="4" fill="#ffcf54"/>`:
+  a.acc==='shades'?`<rect x="14" y="25" width="16" height="9" rx="3" fill="#181233"/><rect x="38" y="25" width="16" height="9" rx="3" fill="#181233"/><path d="M30 29H38"/><path stroke="#fff" stroke-width="1.5" stroke-linecap="round" d="M17 28h4m20 0h4"/>`:
+  a.acc==='crown'?`<path fill="#ffcf54" d="M20 17L22 5L29 12L34 3L39 12L46 5L48 17Z"/>`:
+  a.acc==='bowtie'?`<path fill="#ffcf54" d="M24 49L34 53L24 57ZM44 49L34 53L44 57Z"/><circle cx="34" cy="53" r="3" fill="#fff"/>`:
+  a.acc==='beanie'?`<path fill="#ff5f8d" d="M14 21Q34 1 54 21Z"/><rect x="12" y="17" width="44" height="6" rx="3" fill="#fff5c9"/><circle cx="34" cy="4" r="4" fill="#fff5c9"/>`:''
+ let scarf=`<path fill="${a.scarf}" d="M18 45Q34 51 49 45L47 53Q33 59 19 53Z"/>`
+ return `<svg viewBox="0 -8 68 88"><g stroke="#28193b" stroke-width="3" stroke-linejoin="round">${tail}<path fill="#211c45" d="M20 53H45L49 77H35L32 69L29 77H16Z"/><path fill="${a.coat}" d="M23 41L12 62L22 65L26 59H42L48 65L55 60L43 41Z"/>${head}${face}${scarf}${acc}</g></svg>`
+}
+const heroHTML=(a=avatar)=>`<div class="hero">${avatarSvg(a)}${a.name?`<span class="nick">${esc(a.name)}</span>`:''}</div>`
+function applyAvatar(){
+ $('avatarBtn').innerHTML=avatarSvg(avatar)
+ let hero=$('pins').querySelector('.hero')
+ if(hero){let l=hero.style.left,t=hero.style.top;hero.outerHTML=heroHTML();let nh=$('pins').querySelector('.hero');nh.style.left=l;nh.style.top=t}
+ if(player)player.setIcon(L.divIcon({html:heroHTML(),className:'place',iconSize:[0,0]}))
+ if(model)model.getElement().innerHTML=heroHTML()
+}
+function renderAvatarDialog(){
+ $('avPreview').innerHTML=avatarSvg(draftAvatar)
+ const chips=(id,list,key)=>{$(id).innerHTML=list.map(([v,lbl])=>`<button type="button" data-v="${v}" class="${draftAvatar[key]===v?'active':''}">${lbl}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{draftAvatar[key]=b.dataset.v;renderAvatarDialog()})}
+ const swatches=(id,list,key,get)=>{$(id).innerHTML=list.map(x=>{let v=get(x);return `<button type="button" data-v="${v}" style="background:${x.body||x}" class="${draftAvatar[key]===v?'active':''}" aria-label="${v}"></button>`}).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{draftAvatar[key]=b.dataset.v;renderAvatarDialog()})}
+ chips('avSpecies',AV_SPECIES,'species')
+ swatches('avFur',AV_FURS,'fur',x=>x.id)
+ swatches('avCoat',AV_COATS,'coat',x=>x)
+ swatches('avScarf',AV_SCARFS,'scarf',x=>x)
+ chips('avAcc',AV_ACC,'acc')
+}
+$('avatarBtn').onclick=()=>{draftAvatar={...avatar};$('avatarName').value=avatar.name;renderAvatarDialog();$('avatarDialog').showModal()}
+$('avatarRandom').onclick=()=>{
+ const pick=a=>a[Math.floor(Math.random()*a.length)]
+ draftAvatar={...draftAvatar,species:pick(AV_SPECIES)[0],fur:pick(AV_FURS).id,coat:pick(AV_COATS),scarf:pick(AV_SCARFS),acc:pick(AV_ACC)[0]}
+ renderAvatarDialog()
+}
+$('avatarDialog').onclose=()=>{
+ if($('avatarDialog').returnValue!=='save')return
+ draftAvatar.name=$('avatarName').value.trim().slice(0,16)
+ avatar={...draftAvatar};saveAvatar();applyAvatar();tone(660)
+}
+loadAvatar();$('avatarBtn').innerHTML=avatarSvg(avatar)
 const demo=['La Estrella','El Faro','La Terraza','Luna Roja','Punto Sur','La Verbena'].map((name,i)=>({name,id:'d'+i,x:[48,77,21,76,23,48][i],y:[39,28,30,55,61,68][i]}))
 let gps=false,bars=demo,selected=demo[0],busy=false,playing=false,done=new Set(),session=0
 function load(){try{done=new Set(JSON.parse(localStorage.getItem('ruta-v2-'+gps)||'[]'))}catch{done=new Set()}}
@@ -190,7 +304,7 @@ function drawPins(){
  place3D()
  if(gps){if(!layer)return;layer.clearLayers();let placed=[];for(let b of new Set([selected,...bars].filter(Boolean))){let pt=map.latLngToLayerPoint(b);if(placed.some(q=>Math.abs(pt.x-q.x)<85&&Math.abs(pt.y-q.y)<78)){dot(b);continue}placed.push(pt);L.marker(b,{icon:L.divIcon({html:badge(b),className:'place',iconSize:[0,0]})}).addTo(layer)}return}
  let hero=$('pins').querySelector('.hero')
- if(!hero){$('pins').innerHTML=fox;hero=$('pins').firstChild;hero.style.left='49%';hero.style.top='53%'}
+ if(!hero){$('pins').innerHTML=heroHTML();hero=$('pins').firstChild;hero.style.left='49%';hero.style.top='53%'}
  $('pins').querySelectorAll('button').forEach(e=>e.remove())
  for(let b of demo){let el=badge(b);el.style.left=b.x+'%';el.style.top=b.y+'%';$('pins').append(el)}
 }
@@ -817,12 +931,18 @@ function check(){
  }
  update()
 }
+let heading=null,lastPos=null
 function locate({coords:q}){
  const timestamp=Date.now()
  let p={lat:q.latitude,lng:q.longitude,acc:q.accuracy,speed:q.speed||0,timestamp}
- if(!pos){map.setView(p,18);fly(p,17);follow=true;origin=null;attempt=0;bars=[];selected=null;error='';render()}
+ if(Number.isFinite(q.heading))heading=q.heading
+ else if(lastPos&&dist(lastPos,p)>2)heading=(Math.atan2(east(lastPos,p),north(lastPos,p))*180/Math.PI+360)%360
+ lastPos=p
+ if(!pos){map.setView(p,18);fly(p,goCam?18:17);follow=true;origin=null;attempt=0;bars=[];selected=null;error='';render()}
  if(!fresh()||!anchor||dist(anchor,p)>9||p.speed>.8||p.acc>35){since=timestamp;anchor=p}
- latest=timestamp;pos=p;player.setLatLng(p);if(follow&&!playing){map.panTo(p);fly(p,world&&world.getZoom()<16?17:null)};if(world){if(model)model.setLngLat(coord(p));else place3D()}
+ latest=timestamp;pos=p;player.setLatLng(p)
+ if(follow&&!playing){map.panTo(p);fly(p,world&&world.getZoom()<16?(goCam?18:17):null)}
+ if(world){if(model){model.setLngLat(coord(p));model.getElement().querySelector('.hero')?.classList.toggle('walking',p.speed>.6);updateOverlay3D()}else place3D()}
  check();whereAmI()
 }
 $('mode').onclick=()=>{
@@ -853,7 +973,7 @@ layers.foto.on('tileerror',()=>{if(id===session&&aerial){aerial=false;showLayer(
 showLayer();$('tools').hidden=false;whereAmI()
 line=L.polyline([],{color:'#ffda56',weight:14,opacity:.45,interactive:false}).addTo(map)
  dots=L.canvas({tolerance:8});layer=L.layerGroup().addTo(map);map.on('zoomend',drawPins);map.on('dragstart',()=>follow=false)
- player=L.marker([0,0],{icon:L.divIcon({html:fox,className:'place',iconSize:[0,0]}),interactive:false}).addTo(map)
+ player=L.marker([0,0],{icon:L.divIcon({html:heroHTML(),className:'place',iconSize:[0,0]}),interactive:false}).addTo(map)
  update()
  $('three').disabled=false
  start3D()
@@ -875,8 +995,26 @@ $('accept').onclick=()=>{
  },500)
  update()
 }
-let world=null,model=null,markers=[],loadingGL,buildingTimer
+let world=null,model=null,markers=[],loadingGL,buildingTimer,goCam=true
 const coord=p=>[p.lng,p.lat]
+const EMPTY_FC={type:'FeatureCollection',features:[]}
+function circleGeoJSON(p,meters,steps=36){
+ let ring=[],dLat=meters/111195,dLng=dLat/Math.cos(p.lat*Math.PI/180)
+ for(let i=0;i<=steps;i++){let a=i/steps*Math.PI*2;ring.push([p.lng+Math.cos(a)*dLng,p.lat+Math.sin(a)*dLat])}
+ return {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ring]}}]}
+}
+function syncGoBtn(){
+ let b=$('goCam');if(!b)return
+ b.hidden=!world
+ b.classList.toggle('active',goCam)
+ b.textContent=goCam?'🧭 Vista GO':'🧭 Vista libre'
+}
+function updateOverlay3D(){
+ if(!world)return
+ world.getSource('player-range')?.setData(pos?circleGeoJSON(pos,35):EMPTY_FC)
+ world.getSource('selected-ring')?.setData(selected?circleGeoJSON(selected,16,28):EMPTY_FC)
+ world.getSource('target-line')?.setData(pos&&selected?{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[coord(pos),coord(selected)]}}]}:EMPTY_FC)
+}
 function flat(){
  clearTimeout(buildingTimer)
  if(world){
@@ -886,7 +1024,7 @@ function flat(){
  }
  world=model=null;markers=[]
  $('world').classList.remove('loaded');$('world').hidden=true;$('credit').hidden=true;$('three').textContent='Vista 3D'
- $('map').style.visibility='';$('layer').hidden=false
+ $('map').style.visibility='';$('layer').hidden=false;syncGoBtn()
 }
 function place3D(){
  if(!world)return
@@ -896,10 +1034,12 @@ function place3D(){
  const used=[],signed=new Set()
  if(pos){
   if(!model){
-   let el=document.createElement('div');el.innerHTML=fox;el.style.pointerEvents='none'
+   let el=document.createElement('div');el.innerHTML=heroHTML();el.style.pointerEvents='none'
    model=new maplibregl.Marker({element:el}).setLngLat(coord(pos)).addTo(world)
   }
-  model.setLngLat(coord(pos));used.push(world.project(coord(pos)))
+  model.setLngLat(coord(pos))
+  model.getElement().querySelector('.hero')?.classList.toggle('walking',pos.speed>.6)
+  used.push(world.project(coord(pos)))
  }else if(model){model.remove();model=null}
  for(let b of new Set([selected,...bars].filter(Boolean))){
   let pt=world.project(coord(b))
@@ -912,8 +1052,9 @@ function place3D(){
   el.append(pin)
   markers.push(new maplibregl.Marker({element:el}).setLngLat(coord(b)).addTo(world))
  }
- // El resto de bares se ve como puntos, para que no desaparezca ninguno
+ // El resto de bares se ve como puntos luminosos, para que no desaparezca ninguno
  world.getSource('bar-dots')?.setData({type:'FeatureCollection',features:bars.filter(b=>!signed.has(b.id)).map(b=>({type:'Feature',properties:{id:b.id,done:done.has(b.id)},geometry:{type:'Point',coordinates:coord(b)}}))})
+ updateOverlay3D()
  markStreet()
 }
 function markStreet(){
@@ -922,8 +1063,12 @@ function markStreet(){
 }
 function fly(p,zoom){
  if(!world)return
- if(!zoom&&dist(world.getCenter(),p)<3)return
- world.easeTo({center:coord(p),zoom:zoom||world.getZoom(),duration:550})
+ let opts={center:coord(p),zoom:zoom||world.getZoom(),duration:650}
+ if(goCam){
+  opts.pitch=65
+  if(heading!=null&&pos&&pos.speed>.6)opts.bearing=heading
+ }else if(!zoom&&dist(world.getCenter(),p)<3)return
+ world.easeTo(opts)
 }
 async function start3D(){
  let id=session
@@ -933,8 +1078,8 @@ async function start3D(){
  await (loadingGL??=Promise.all([asset('link',{rel:'stylesheet',href:lib+'.css'}),asset('script',{src:lib+'.js'})]).catch(e=>{loadingGL=null;throw e}))
  if(id!==session||!gps)return
  $('world').hidden=false
- let view=world=new maplibregl.Map({container:'world',style:'https://tiles.openfreemap.org/styles/liberty',center:coord(map.getCenter()),zoom:Math.max(14,map.getZoom()-1),pitch:57,bearing:-22,maxPitch:70,attributionControl:false,canvasContextAttributes:{antialias:true}})
- $('three').textContent='Volver a 2D';$('layer').hidden=true
+ let view=world=new maplibregl.Map({container:'world',style:'https://tiles.openfreemap.org/styles/liberty',center:coord(map.getCenter()),zoom:Math.max(goCam?17.4:14,map.getZoom()-1),pitch:goCam?65:57,bearing:heading??-22,maxPitch:78,attributionControl:false,canvasContextAttributes:{antialias:true}})
+ $('three').textContent='Volver a 2D';$('layer').hidden=true;syncGoBtn()
  function fallback(){
   if(view!==world)return
   flat();$('three').textContent='Reintentar 3D'
@@ -942,20 +1087,30 @@ async function start3D(){
  buildingTimer=setTimeout(()=>{if(view===world&&!$('world').classList.contains('loaded'))fallback()},25000)
  view.on('webglcontextlost',fallback)
  view.on('error',e=>{if(!view.getStyle()&&view===world)fallback()})
- view.on('dragstart',()=>follow=false)
+ view.on('dragstart',()=>{follow=false;goCam=false;syncGoBtn()})
  view.on('moveend',place3D)
  view.on('load',()=>{
   if(view!==world)return
   clearTimeout(buildingTimer)
   $('map').style.visibility='hidden';$('world').classList.add('loaded');$('credit').hidden=false
-  view.setLight({anchor:'map',position:[1.4,195,46],color:'#fff4df',intensity:.53})
+  try{view.setSky({'sky-color':'#1b1542','horizon-color':'#7a3f8c','fog-color':'#2c2057','sky-horizon-blend':.65,'horizon-fog-blend':.55,'fog-ground-blend':.45,'atmosphere-blend':.7})}catch{}
+  view.setLight({anchor:'map',position:[1.4,195,46],color:'#ffe9c2',intensity:.6})
   if(view.getLayer('building-3d')){
-   view.setPaintProperty('building-3d','fill-extrusion-color',['interpolate',['linear'],['get','render_height'],0,'#ffefcc',15,'#edc3a7',35,'#b3c5dc',100,'#92b9cc'])
-   view.setPaintProperty('building-3d','fill-extrusion-opacity',.97)
+   view.setPaintProperty('building-3d','fill-extrusion-color',['interpolate',['linear'],['get','render_height'],0,'#ffebc2',14,'#e3a99c',32,'#8fa6cf',90,'#6384b8'])
+   view.setPaintProperty('building-3d','fill-extrusion-opacity',.95)
   }
-  view.addSource('current-street',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+  view.addSource('player-range',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'player-range-fill',type:'fill',source:'player-range',paint:{'fill-color':'#59ffd6','fill-opacity':.11}})
+  view.addLayer({id:'player-range-line',type:'line',source:'player-range',paint:{'line-color':'#59ffd6','line-width':2.5,'line-opacity':.8,'line-dasharray':[3,2]}})
+  view.addSource('selected-ring',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'selected-ring-fill',type:'fill',source:'selected-ring',paint:{'fill-color':'#ffcf54','fill-opacity':.18}})
+  view.addLayer({id:'selected-ring-line',type:'line',source:'selected-ring',paint:{'line-color':'#ffe899','line-width':2.5,'line-opacity':.9}})
+  view.addSource('current-street',{type:'geojson',data:EMPTY_FC})
   view.addLayer({id:'route-highlight',type:'line',source:'current-street',paint:{'line-color':'#17bfa2','line-width':9,'line-opacity':.75}})
-  view.addSource('bar-dots',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+  view.addSource('target-line',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'target-line',type:'line',source:'target-line',paint:{'line-color':'#ffcf54','line-width':4,'line-opacity':.85,'line-dasharray':[1.5,1.5]}})
+  view.addSource('bar-dots',{type:'geojson',data:EMPTY_FC})
+  view.addLayer({id:'bar-dots-glow',type:'circle',source:'bar-dots',paint:{'circle-radius':14,'circle-color':['case',['get','done'],'#63f6ca','#ffb83d'],'circle-opacity':.28,'circle-blur':.8}})
   view.addLayer({id:'bar-dots',type:'circle',source:'bar-dots',paint:{'circle-radius':7,'circle-color':['case',['get','done'],'#63f6ca','#ffb83d'],'circle-stroke-width':2,'circle-stroke-color':'#33214f'}})
   view.on('click',({point:q})=>{
    if(busy||playing)return
@@ -969,6 +1124,15 @@ async function start3D(){
  finally{if(id===session)$('three').disabled=false}
 }
 $('three').onclick=()=>world?flat():start3D()
+$('goCam').onclick=()=>{
+ goCam=!goCam;follow=goCam;syncGoBtn()
+ if(world&&goCam){
+  let p=pos||world.getCenter()
+  world.easeTo({center:coord(p),zoom:18,pitch:65,bearing:heading??world.getBearing(),duration:700})
+ }else if(world){
+  world.easeTo({pitch:45,duration:500})
+ }
+}
 
 resize()
 if(location.hostname==='htmlpreview.github.io'||location.hash==='#prueba'){
