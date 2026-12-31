@@ -69,7 +69,7 @@ footer{backdrop-filter:blur(14px);background:#181630ed}
 </style>
 <main>
 <canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div><div id="world" hidden></div>
-<div id="credit" hidden><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap</a></div>
+<div id="credit" hidden><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap</a> · Bares: <a href="https://overturemaps.org/">Overture Maps</a></div>
 <header><div class="logo">BEBER<br><em>DEMAIS</em></div><button id="mode">◎ Usar GPS</button><button id="sound" aria-label="Cambiar sonido">♪</button></header>
 <div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
 <footer>
@@ -214,7 +214,7 @@ function update(){
  if(gps&&!pos){
  $('tag').textContent='Mapa real · OpenStreetMap'
  $('name').textContent=selected?.name||'Explora tu zona'
- $('message').textContent=error||(loading?'Buscando bares…':watch!=null?'Esperando la ubicación del móvil…':origin?bars.length+' bares en esta zona. Activa el GPS para jugar.':'Activa el GPS para localizarte o mueve el mapa y busca bares.')
+ $('message').textContent=error||(loading?'Buscando bares…':watch!=null?'Esperando la ubicación del móvil…':origin||bars.length?bars.length+' bares en esta zona. Activa el GPS para jugar.':'Activa el GPS para localizarte o mueve el mapa y busca bares.')
  $('go').textContent='◎ Activar GPS';$('go').disabled=!layer
  $('next').textContent='Buscar aquí';$('next').disabled=!layer||loading
  return
@@ -379,18 +379,59 @@ $('editName').onclose=()=>{
  render()
 }
 
+// Bares de España ya incluidos en la web (Overture Maps), en celdas de 0,1°: ver tools/bares.py
+const cells={}
+async function nearby(p){
+ let y=.0082,x=y/Math.cos(p.lat*Math.PI/180),names=new Set()
+ for(let a of [-y,y])for(let b of [-x,x])names.add(Math.floor((p.lat+a)*10)+'_'+Math.floor((p.lng+b)*10))
+ let lists=await Promise.all([...names].map(async n=>{
+  if(cells[n])return cells[n]
+  try{
+   let r=await fetch('data/bares/'+n+'.json',{signal:AbortSignal.timeout(15000)})
+   if(r.ok)return cells[n]=await r.json()
+   if(r.status===404)return cells[n]=[]
+  }catch{}
+  return []
+ }))
+ return lists.flat().map(([id,name,lat,lng])=>({id:'ov'+id,name,lat,lng})).filter(b=>dist(p,b)<=900)
+}
+// Nombre sin acentos ni palabras genéricas: «Cafe Bar Piscis» y «Café-Bar PISCIS» son el mismo local
+function nameKey(name){
+ let plain=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ')
+ let key=plain.replace(/\b(bar|cafe|cafes|cafeteria|cafetaria|cerveceria|cervexaria|cervexeria|pub|taberna|tasca|meson|restaurante|discoteca|de|do|da|del|la|el|o|a|os|as|los|las|y|sl)\b/g,'').replace(/ /g,'')
+ return key||plain.replace(/ /g,'')
+}
+const sameName=(a,b)=>a===b||Math.min(a.length,b.length)>3&&(a.startsWith(b)||b.startsWith(a))
+function merge(osm,extra){
+ // Un local de OSM sin nombre sobra si hay otro con nombre en el mismo punto, salvo que le hayas puesto uno
+ let out=osm.filter(b=>!b.unknown||b.alias||done.has(b.id)||!extra.some(e=>dist(b,e)<20)),known=out.map(b=>nameKey(b.name))
+ for(let b of extra){
+  let key=nameKey(b.name)
+  if(known.some((k,i)=>sameName(k,key)&&dist(out[i],b)<(k===key?200:100)))continue
+  out.push(b);known.push(key)
+ }
+ return out
+}
+function setBars(list,p){
+ let before=selected
+ bars=list.sort((a,b)=>dist(p,a)-dist(p,b))
+ selected=before&&bars.find(b=>b.id===before.id||sameName(nameKey(b.name),nameKey(before.name))&&dist(b,before)<100)||bars.find(b=>!done.has(b.id))||bars[0]
+ render()
+}
 async function search(p){
  let id=session;loading=true;attempt=Date.now();error='';coverage(p,id)
  try{
+ let extra=await nearby(p),stale=()=>id!==session||playing||pos&&dist(p,pos)>450
+ if(stale())return
+ if(extra.length)setBars(merge([],extra),p)
  // Se redondea la posición (~100 m) para no enviar la ubicación exacta
  let at=p.lat.toFixed(3)+','+p.lng.toFixed(3)
  let query='[out:json][timeout:15];(nwr["amenity"~"^(bar|pub|biergarten|cafe|nightclub)$"](around:900,'+at+');nwr["amenity"="restaurant"]["name"~"bar|tabern|tavern|cerve|mes[oó]n|tasca|bodeg|tapa|pub|vinoteca|vermut|sidrer|furancho",i](around:900,'+at+');nwr["amenity"="restaurant"]["bar"="yes"](around:900,'+at+');nwr["amenity"="restaurant"]["cuisine"~"tapas"](around:900,'+at+'););out center tags;way["highway"]["name"](around:600,'+at+');out geom tags;'
  let found=await overpass(query,id)
- if(id!==session||playing||pos&&dist(p,pos)>450)return
+ if(stale())return
  origin=p;streets=found.filter(e=>e.geometry&&e.tags.highway).map(e=>({name:e.tags.name,points:e.geometry.map(q=>({lat:q.lat,lng:q.lon}))}));street=null
- bars=found.filter(e=>!e.geometry&&isBar(e)).map(resolveBar).sort((a,b)=>dist(p,a)-dist(p,b))
- selected=bars.find(b=>!done.has(b.id))||bars[0];render()
- }catch{if(id===session)error='Error al consultar bares. Reintento automático en 30 s.'}
+ setBars(merge(found.filter(e=>!e.geometry&&isBar(e)).map(resolveBar),extra),p)
+ }catch{if(id===session)error=bars.length?'':'Error al consultar bares. Reintento automático en 30 s.'}
  finally{if(id===session){loading=false;attempt=Date.now();whereAmI();update()}}
 }
 function check(){
@@ -432,7 +473,7 @@ asset('script',{src:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',integrity:
  if(id!==session)return
  map=L.map('map',{zoomControl:false,attributionControl:false,maxZoom:20}).setView([40.4168,-3.7038],17)
  L.control.attribution({position:'topright',prefix:false}).addTo(map)
-let osm='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+let osm='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Bares: <a href="https://overturemaps.org/">Overture Maps</a>'
 layers={
 foto:L.tileLayer(PHOTO,{maxZoom:20,attribution:osm+' · Foto PNOA <a href="https://www.scne.es">CC BY 4.0 scne.es</a>'}),
 nombres:L.tileLayer(LABELS,{maxZoom:20,zIndex:2}),
