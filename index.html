@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Menudo pedo · Nochevieja</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#130d30;color:#fff4da;font:bold 16px monospace;overflow:hidden}canvas,#ghost{position:absolute;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+button{background:#251643;color:inherit;border:2px solid #fff2d6;padding:12px;font:inherit;box-shadow:0 4px #130924;cursor:pointer}button:active{translate:0 3px}button:hover{filter:brightness(1.2)}
+#opts{position:absolute;right:3%;top:4%;display:flex;gap:8px;font-size:13px}
+#menu{position:absolute;left:8%;top:49%;transform:translateY(-50%);text-shadow:2px 3px #1c1039;width:min(65%,620px)}
+h1{font:1000 clamp(54px,min(9.4vw,16vh),150px)/.86 'Arial Black',sans-serif;letter-spacing:-.065em;margin:20px 0 25px;text-shadow:0 .06em #a53268,0 .11em #27112f;-webkit-text-stroke:.025em}
+b{color:#ffda56}small{letter-spacing:3px;color:#ffdf79}p{line-height:1.55;max-width:380px;font-size:clamp(14px,1.5vw,19px)}
+.gold{background:#ffda56;color:#26152e;border:3px solid #fff4bb;box-shadow:0 5px #cc6736,0 9px #231332;padding:16px 27px;font-size:19px;margin-top:12px}
+#hud{position:absolute;inset:4% 4% auto;pointer-events:none}#meter{width:min(230px,48vw);border:2px solid;background:#211638;height:17px;margin-top:7px}#fill{background:#ff5684;height:100%}
+#clock{text-align:center;font-size:34px;text-shadow:3px 3px #241034;margin-top:3vh}#status{text-align:center;text-shadow:2px 2px #241034}
+#bar{position:absolute;bottom:19%;left:50%;transform:translateX(-50%);width:min(70vw,420px);height:22px;border:3px solid;background:linear-gradient(90deg,#d13969,#ffbc56 20%,#42d39e 20% 80%,#ffbc56 80%,#d13969);box-shadow:0 4px #211638}
+#pin{position:absolute;height:34px;width:10px;background:white;border:2px solid #251742;top:-9px}
+#controls{position:absolute;bottom:5%;width:100%;text-align:center}#controls button{min-width:15%;margin:0 1%;font-size:18px}
+@media(max-width:600px){#menu{left:6%;width:82%}p{max-width:70%}small{font-size:11px}#opts{top:2%;font-size:11px}#opts button{padding:8px}#hud{top:9%}#clock{margin-top:1vh}}
+</style>
+<canvas id="scene"></canvas><canvas id="ghost"></canvas>
+<div id="opts"><button id="motion">Vaivén ✓</button><button id="sound">Sonido ✓</button></div>
+<section id="menu"><small>★ 31 DIC · NOCHEVIEJA</small><h1 id="title">MENUDO<br><b>PEDO</b></h1><p id="desc">12 campanadas. Una copa sin fondo. ¿Aguantas en pie hasta medianoche?</p><button class="gold" id="start">▶ JUGAR</button> <button id="gps">◎ BARES GPS</button></section>
+<div id="game" hidden><div id="hud">PEDO <span id="level"></span><div id="meter"><div id="fill"></div></div><div id="clock"></div><div id="status"></div></div><div id="bar"><div id="pin"></div></div><div id="controls"><button id="left">◀</button><button class="gold" id="drink">BEBER</button><button id="right">▶</button></div></div>
+<script>
+const $=id=>document.getElementById(id),c=$('scene').getContext('2d'),g=$('ghost').getContext('2d')
+let W,H=270,seed=5,rand=()=> (seed=seed*16807%2147483647)/2147483647
+function resize(){W=Math.round(H*innerWidth/innerHeight);for(let a of [c,g]){a.canvas.width=W;a.canvas.height=H}}
+resize();onresize=resize
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
+function disk(x,y,r,col){for(let i=-r;i<=r;i++){let d=Math.round(Math.sqrt(r*r-i*i));rect(x-d,y+i,d*2+1,1,col)}}
+let active=false,soft=false,mute=false,time=0,n=0,x=0,v=0,sip=-1,last=0,keys={},ac,win=false,pan=0
+function tone(f,d=.25){if(!ac||mute)return;let o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;o.connect(a);a.connect(ac.destination);a.gain.value=.09;a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
+$('sound').onclick=()=>{$('sound').textContent='Sonido '+((mute=!mute)?'×':'✓')}
+$('motion').onclick=()=>{$('motion').textContent='Vaivén '+((soft=!soft)?'×':'✓')}
+$('start').onclick=()=>{ac??=new AudioContext();ac.resume();active=true;win=false;time=n=x=v=0;sip=-1;$('menu').hidden=true;$('game').hidden=false;tone(660)}
+function drink(){if(!active||time-sip<.72||n>=12)return;sip=time;n++;v+=(Math.random()>.5?1:-1)*.48;tone(185);setTimeout(()=>tone(115),150)}
+$('drink').onpointerdown=drink
+for(let id of ['left','right']){$(id).onpointerdown=e=>{$(id).setPointerCapture(e.pointerId);keys[id]=true};$(id).onlostpointercapture=()=>keys[id]=false}
+onkeydown=e=>{if(active&&e.code==='Space'){e.preventDefault();if(!e.repeat)drink()}keys[e.code]=true}
+onkeyup=e=>keys[e.code]=false;onblur=()=>keys={}
+function end(fell){active=false;win=!fell&&n===12;$('game').hidden=true;$('menu').hidden=false;$('title').innerHTML=win?'¡FELIZ<br><b>AÑO!</b>':fell?'AL<br><b>SUELO</b>':'FALTÓ<br><b>POCO</b>';$('desc').textContent=n+'/12 tragos · '+(win?'¡Sigues en pie de milagro!':fell?'Te ganó el vaivén. Usa las flechas para centrarte.':'Llegó medianoche antes del último trago.');$('start').textContent='↻ OTRA RONDA';tone(win?880:90,.7)}
+function city(t){
+seed=72
+let bg=c.createLinearGradient(0,0,0,210);['#100f39','#38236e','#934090','#f26c89','#ffab73'].forEach((a,i)=>bg.addColorStop(i/4,a));rect(-100,-100,W+200,500,bg)
+for(let i=0;i<W;i++)rect(rand()*(W+120)-60,rand()*155,1,1,'#ffefe992')
+disk(W*.69,68,24,'#ffc59513');disk(W*.69,68,19,'#ffca9825');disk(W*.69,68,15,'#fff0bb');disk(W*.69-5,73,3,'#ffda99');disk(W*.69+7,64,2,'#ffda99')
+for(let j=0;j< (win?10:4);j++){
+let u=(t*.48+j*.39)%1,X=(.1+rand()*.84)*W,Y=42+rand()*83,col=['#ffbe44','#ff71b0','#67ffff','#ffedaa'][j%4]
+c.globalAlpha=1-u*u
+for(let i=0;i<42;i++){let a=i*2.4,r=(18+rand()*30)*Math.sqrt(u);for(let k=.7;k<=1;k+=.1)rect(X+Math.cos(a)*r*k,Y+Math.sin(a)*r*k+u*u*15,1,1,col)}c.globalAlpha=1}
+for(let l=0;l<3;l++)for(let i=-60;i<W+60;){let w=12+~~(rand()*25),y=~~(129+l*26+rand()*56),col=['#663773','#3a255d','#211942'][l];rect(i,y,w,160,col);rect(i+4,y-5,8,6,col);if(rand()<.35){rect(i+7,y-23,1,22,col);rect(i+7,y-24,2,2,'#ff6076')}
+for(let a=i+3;a<i+w-3;a+=5)for(let b=y+4;b<243;b+=7)if(rand()<.44)rect(a,b,2,3,['#fa9268','#ffe09b','#935acc','#56bde9'][~~(rand()*4)])
+i+=w+2}
+for(let i=-60;i<W+60;i+=33)rect(i,223,4,110,'#15102d')
+rect(-60,219,W+120,8,'#17102c');rect(-60,219,W+120,2,'#b15185')
+for(let i=-60;i<W+60;i++){let y=7+16*Math.sin(i/W*6.28)**2;rect(i,y,1,2,'#1c1236');if(i%19===0){rect(i,y,2,5,'#18112d');disk(i,y+6,6,'#ffe77625');disk(i,y+6,2,i%38?'#ff8b92':'#ffe988')}}
+}
+function glass(t,s){
+c.save();c.translate(W*(.81-.31*s),198+Math.sin(t*2)*2-42*s);c.rotate(.12-.64*s);c.scale(1+s,1+s)
+let ink='#261637',skin='#f79a71'
+rect(-3,-8,6,62,ink);rect(-1,-10,2,61,'#defaff');rect(-18,50,36,5,ink);rect(-16,50,32,2,'#acfaff')
+for(let y=0;y<77;y++){let w=Math.round(20-y*.08-Math.max(0,y-61)*.78);rect(-w,-84+y,2*w,1,'#c6faff55');for(let a of [-w,w-2])rect(a,-84+y,2,1,'#d7ffff');if(y>13+s*52){rect(-w+2,-84+y,w*2-4,1,y<17+s*52?'#fffabc':'#ff9b20');rect(-w+4,-84+y,w-1,1,'#ffce38')}}
+rect(-20,-85,40,2,'#fff');rect(-15,-79,2,24,'white');for(let i=0;i<12;i++){let y=(i*17+t*12)%48;if(y<44-s*52)rect(Math.sin(i)*8,-24-y,2,2,'#fffac1')}
+rect(8,27,42,95,ink);rect(12,30,34,60,skin);rect(0,59,57,90,ink);rect(4,63,49,86,'#6546ba');rect(4,63,49,6,'#b786ff')
+for(let i=0;i<4;i++){rect(-9+i,5+i*11,36,14,ink);rect(-6+i,7+i*11,30,9,skin);rect(-5+i,7+i*11,18,3,'#ffc28a')}
+rect(13,0,22,32,ink);rect(16,3,16,27,skin);rect(18,5,10,8,'#ffcca1');c.restore()}
+function frame(ms){
+let dt=Math.min(.05,(ms-last)/1000),t=ms/1000;last=ms
+if(active){
+let prev=Math.floor(time);time+=dt;if(Math.floor(time)>prev&&time>=12)tone(540,.55)
+let steer=Number(!!(keys.right||keys.ArrowRight||keys.KeyD))-Number(!!(keys.left||keys.ArrowLeft||keys.KeyA))
+v+=dt*(steer*6+(Math.sin(time*2.7)+.5*Math.sin(time*4.8))*(.5+n*.26)-v*2-x*1.6);x+=v*dt
+$('clock').textContent='23:59:'+ (36+Math.floor(time));$('level').textContent=n+'/12';$('fill').style.width=n/12*100+'%';$('pin').style.left='calc('+ (50+x*50)+'% - 5px)'
+$('status').textContent=Math.abs(x)>.67?(x>0?'◀ ¡A la izquierda!':'¡A la derecha! ▶'):n===12?'¡Aguanta!':n>8?'Ves doble':n>4?'Vas torcido':n?'Achispado':'Espacio para beber · ← → equilibrio'
+if(Math.abs(x)>=1||time>=24)end(Math.abs(x)>=1)}
+if(!$('route').hidden)time+=dt;let z=(active||!$('route').hidden)&&!soft?n/12:0
+c.save();c.translate(W/2,135);c.rotate(z*(.11*Math.sin(t*2)+x*.19));c.translate(-W/2+x*15*Number(active&&!soft),-135);city(t);c.restore()
+glass(t,(active||!$('route').hidden)?Math.sin(Math.PI*Math.min(1,(time-sip)/.72)):0)
+g.clearRect(0,0,W,H);if(z>.35){g.globalAlpha=z*.34;g.drawImage(c,8+6*Math.sin(t*3),3)}
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script>
+<style>
+#route{position:absolute;inset:0;pointer-events:none}
+#map{width:min(440px,100%);height:38%;pointer-events:auto;background:#271c48}
+#notice{background:#211638ed;padding:12px;width:min(440px,100%);line-height:1.4;pointer-events:auto}
+#actions{position:absolute;bottom:5%;left:5%;pointer-events:auto}
+button:disabled{opacity:.55}
+#map .leaflet-popup-content{color:#211638}
+</style>
+<div id="route" hidden><div id="map"></div><div id="notice" role="status"></div><div id="actions"><button id="back">Salir</button> <button id="toast" class="gold" disabled>BEBER</button></div></div>
+<script>
+let map,me,group,watch,pos,origin,bars=[],stopAt,venue,round=0,searching=false,error='',attempt=0,session=0
+const distance=(a,b)=>Math.hypot((a.lat-b.lat)*111195,(a.lng-b.lng)*111195*Math.cos(a.lat*Math.PI/180))
+function notice(msg){$('notice').textContent=msg}
+async function search(p){
+let id=session
+searching=true;attempt=Date.now();error=''
+let lat=p.lat.toFixed(3),lon=p.lng.toFixed(3)
+let query='[out:json][timeout:15];nwr["amenity"~"^(bar|pub|biergarten)$"](around:900,'+lat+','+lon+');out center;'
+try{
+let r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),{signal:AbortSignal.timeout(23000)})
+if(!r.ok)throw Error()
+let data=await r.json()
+if(id!==session)return
+bars=data.elements.map(e=>({lat:(e.center||e).lat,lng:(e.center||e).lon,name:e.tags.name||'Bar sin nombre'}))
+origin=p;group.clearLayers()
+for(let b of bars){let label=document.createElement('span');label.textContent=b.name;L.circleMarker(b,{radius:8,color:'#53103c',fillColor:'#ffb323',fillOpacity:1}).bindPopup(label).addTo(group)}
+}catch{if(id===session)error='No se pudieron cargar los bares. Reintentando…'}
+finally{if(id===session)searching=false}
+}
+function locate({coords:q,timestamp}){
+if($('route').hidden)return
+let p={lat:q.latitude,lng:q.longitude,accuracy:q.accuracy,stamp:timestamp}
+if(!pos)map.setView(p,17)
+if(!pos||distance(pos,p)>12||q.speed>.8){stopAt=Date.now();venue=null}
+pos=p;me.setLatLng(p).setRadius(q.accuracy)
+if(!map.getBounds().contains(p))map.panTo(p)
+check()
+}
+function check(){
+if(!pos||$('route').hidden)return
+let btn=$('toast');btn.disabled=true
+if(Date.now()-pos.stamp>30000||pos.accuracy>35){venue=null;stopAt=Date.now();return notice('Esperando una señal GPS más precisa…')}
+if((!origin||distance(origin,pos)>450)&&!searching&&Date.now()-attempt>30000)search(pos)
+let b=bars.slice().sort((a,b)=>distance(pos,a)-distance(pos,b))[0]
+if(!b)return notice(error||(searching?'Buscando bares…':'No hay bares registrados cerca.'))
+let d=distance(pos,b)
+if(d>35){venue=null;return notice(b.name+' · '+Math.round(d)+' m · Tragos virtuales '+round)}
+if(Date.now()-stopAt<5000)return notice('Cerca de '+b.name+' · Detente 5 segundos')
+if(venue!==b){venue=b;tone(880);navigator.vibrate?.(150)}
+btn.disabled=time-sip<.8
+notice('¡Parada en '+b.name+'! · '+round+' tragos virtuales')
+}
+setInterval(check,500)
+$('gps').onclick=async()=>{
+ac??=new AudioContext();ac.resume();$('menu').hidden=true;$('route').hidden=false
+notice('Cargando mapa… Al aceptar el GPS se consulta tu zona en OpenStreetMap y Overpass. Juega a pie y solo cuando estés parado.')
+let id=++session
+try{
+if(!window.L)await new Promise((ok,fail)=>{
+let css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(css)
+let js=document.createElement('script');js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';js.onload=ok;js.onerror=fail;document.head.append(js)})
+if(id!==session)return
+map=L.map('map').setView([40.4168,-3.7038],5)
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)
+group=L.layerGroup().addTo(map);me=L.circle([0,0],{radius:1}).addTo(map)
+watch=navigator.geolocation.watchPosition(l=>{if(id===session)locate(l)},()=>{if(id===session){pos=null;$('toast').disabled=true;notice('Sin GPS. Permite la ubicación precisa en tu navegador y vuelve a entrar.')}},{enableHighAccuracy:true,timeout:20000})
+}catch{notice('No se pudo iniciar el mapa. Comprueba tu conexión y el permiso de ubicación.')}
+}
+$('toast').onclick=()=>{check();if(!pos||$('toast').disabled)return;round++;n=Math.min(12,round);sip=time;tone(165);check()}
+$('back').onclick=()=>{
+session++;if(watch!=null)navigator.geolocation.clearWatch(watch)
+map?.remove();map=pos=origin=venue=null;bars=[];attempt=round=n=0;searching=false;sip=-1
+$('route').hidden=true;$('menu').hidden=false;$('toast').disabled=true
+}
+</script></html>
