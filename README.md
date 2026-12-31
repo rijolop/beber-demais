@@ -1,9 +1,11 @@
-# Menudo pedo · Nochevieja
+# Beber Demais · Ruta de Nochevieja
 
 Juego de navegador en un solo archivo (`index.html`), sin compilación.
 
-- **Jugar:** doce tragos virtuales antes de medianoche sin caerte. `Espacio` bebe, `←` `→` equilibran.
-- **Mapa GPS:** vista aérea a pantalla completa con tu posición, la calle en la que estás resaltada y los bares cercanos. Al pararte 5 segundos junto a uno puedes brindar (virtualmente).
+- **Mapa real:** vista aérea o callejero con los bares cercanos. Con el GPS activado ves tu posición y la calle en la que estás, resaltada. Párate junto a un bar y acierta la copa en movimiento.
+- **Práctica:** ruta con seis bares ficticios, sin GPS.
+
+Todos los tragos son virtuales.
 
 ## Probar en local
 
