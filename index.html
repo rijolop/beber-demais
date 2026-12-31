@@ -41,11 +41,35 @@ dialog{background:#201c3a;color:white;border:1px solid #9580cc;border-radius:25p
 .leaflet-top.leaflet-right{top:80px} #map{background:#242442} .leaflet-container .pin svg{max-width:none}
 .leaflet-marker-icon .pin{transform:translate(-50%,-100%)}
 @media(max-height:560px){footer{padding:9px;bottom:12px}h2{font-size:18px}p{margin:3px;font-size:12px}header{top:6px}#info,#hint{padding:6px}#info{top:1%}#hint{bottom:1%}.pin svg{width:35px}}
+
+#world{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .4s}
+#world.loaded{opacity:1}
+#credit{position:absolute;right:0;bottom:0;background:#fff;color:#272334;z-index:2;padding:2px 6px;font-size:10px}
+#credit a{color:inherit}
+#world .pin{font:800 13px system-ui}
+#world .hero{filter:drop-shadow(0 6px 6px #38233a6b)}
+#world .hero:before{animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{from{scale:.6}to{scale:1.55;opacity:.1}}
+#tools{top:84px}#tools button{box-shadow:0 3px 12px #23112f45}
+#tools #three{background:#236256}
+footer{backdrop-filter:blur(14px);background:#181630ed}
+#target{border:3px solid white;box-shadow:0 0 0 5px #53f5c382,0 0 20px #49ffd9}
+#world .pin.selected svg{animation:float 2s ease-in-out infinite}
+@keyframes float{50%{translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){#world .hero:before,#world .pin.selected svg{animation:none}}
+#world .pin:not(.selected) svg{width:37px}
+#world .pin:not(.selected) span{display:none}
+#world .pin:not(.selected){padding:4px}
+#world.loaded:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#23184485,transparent 24%,transparent 72%,#14213b5e)}
+#world .maplibregl-marker{z-index:1}
+#world .maplibregl-marker:has(.hero){z-index:2}
+#scene{image-rendering:auto}
 </style>
 <main>
-<canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div>
+<canvas id="town"></canvas><div id="shade"></div><div id="pins"></div><div id="map" hidden></div><div id="world" hidden></div>
+<div id="credit" hidden><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap</a></div>
 <header><div class="logo">BEBER<br><em>DEMAIS</em></div><button id="mode">◎ Usar GPS</button><button id="sound" aria-label="Cambiar sonido">♪</button></header>
-<div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
+<div id="tools" hidden><div id="street" aria-live="polite" hidden><span></span></div><button id="three">Vista 3D</button><button id="layer"></button><button id="center" hidden>◎ Centrar</button></div>
 <footer>
 <div class="row"><small id="tag">Ruta de práctica</small><span id="count"></span></div>
 <h2 id="name"></h2><p id="message" aria-live="polite"></p>
@@ -56,7 +80,7 @@ dialog{background:#201c3a;color:white;border:1px solid #9580cc;border-radius:25p
 <div id="info"><button id="close" aria-label="Volver al mapa">✕</button><small id="stage"></small><h2 id="venue"></h2><div id="tries"></div></div>
 <div id="hint" aria-live="polite"><span id="tip"></span><button class="gold" id="again" hidden></button></div>
 </section>
-<dialog id="privacy"><small>Ruta GPS · OpenStreetMap</small><h2>Explora tu zona</h2><p>Al activar el GPS, los mapas del IGN y OpenStreetMap cargan tu zona, y Overpass recibe tu posición aproximada para buscar bares y calles. Las coordenadas no se guardan en la partida.</p><p>Juega a pie y solo al detenerte. Todos los tragos son virtuales.</p><div class="row"><button id="cancel">Volver</button><button class="gold" id="accept">Activar GPS</button></div></dialog>
+<dialog id="privacy"><small>Ruta GPS · OpenStreetMap</small><h2>Explora tu zona</h2><p>Al activar el GPS, los mapas de OpenFreeMap, del IGN y de OpenStreetMap cargan tu zona, y Overpass recibe tu posición aproximada para buscar bares y calles. Las coordenadas no se guardan en la partida.</p><p>Juega a pie y solo al detenerte. Todos los tragos son virtuales.</p><div class="row"><button id="cancel">Volver</button><button class="gold" id="accept">Activar GPS</button></div></dialog>
 </main>
 <script>
 const $=id=>document.getElementById(id),root=document.querySelector('main'),c=$('scene').getContext('2d')
@@ -81,14 +105,46 @@ rect(-60,219,W+120,8,'#17102c');rect(-60,219,W+120,2,'#b15185')
 for(let i=-60;i<W+60;i++){let y=7+16*Math.sin(i/W*6.28)**2;rect(i,y,1,2,'#1c1236');if(i%19===0){rect(i,y,2,5,'#18112d');disk(i,y+6,6,'#ffe77625');disk(i,y+6,2,i%38?'#ff8b92':'#ffe988')}}
 }
 function glass(t,s){
-c.save()
-let ink='#261637',skin='#f79a71'
-rect(-3,-8,6,62,ink);rect(-1,-10,2,61,'#defaff');rect(-18,50,36,5,ink);rect(-16,50,32,2,'#acfaff')
-for(let y=0;y<77;y++){let w=Math.round(20-y*.08-Math.max(0,y-61)*.78);rect(-w,-84+y,2*w,1,'#c6faff55');for(let a of [-w,w-2])rect(a,-84+y,2,1,'#d7ffff');if(y>13+s*52){rect(-w+2,-84+y,w*2-4,1,y<17+s*52?'#fffabc':'#ff9b20');rect(-w+4,-84+y,w-1,1,'#ffce38')}}
-rect(-20,-85,40,2,'#fff');rect(-15,-79,2,24,'white');for(let i=0;i<12;i++){let y=(i*17+t*12)%48;if(y<44-s*52)rect(Math.sin(i)*8,-24-y,2,2,'#fffac1')}
-rect(8,27,42,95,ink);rect(12,30,34,60,skin);rect(0,59,57,90,ink);rect(4,63,49,86,'#6546ba');rect(4,63,49,6,'#b786ff')
-for(let i=0;i<4;i++){rect(-9+i,5+i*11,36,14,ink);rect(-6+i,7+i*11,30,9,skin);rect(-5+i,7+i*11,18,3,'#ffc28a')}
-rect(13,0,22,32,ink);rect(16,3,16,27,skin);rect(18,5,10,8,'#ffcca1');c.restore()}
+ c.save()
+ const paint=(path,fill,stroke,width=1)=>{
+  let p=new Path2D(path)
+  if(fill){c.fillStyle=fill;c.fill(p)}
+  if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(p)}
+  return p
+ }
+ function sheen(left,right,...colors){
+  let g=c.createLinearGradient(left,0,right,0)
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
+  return g
+ }
+ const crystal=sheen(-21,21,'#fff9','#9dcafa66','#ffffff0a','#fff3','#739bca55','#fff9')
+ const skin=sheen(-8,51,'#b65542','#ffbb81','#e2845d','#993957')
+ paint('M14 68 Q-3 49 1 11 Q-2 -3 12 -6 L28 5 Q42 13 44 31 L61 77Z',skin,'#732a43',1.3)
+ paint('M-16 51 Q-15 48 -4 47 Q0 44 -2 -8 H2 Q0 44 4 47 Q15 48 16 51 Q0 55 -16 51Z',crystal,'#f8faff')
+ let bowl=paint('M-20 -82 Q0 -87 20 -82 C20 -34 17 -13 0 -7 C-17 -13 -20 -34 -20 -82Z',crystal,'#e1faff',1.2)
+ c.save();c.clip(bowl)
+ let y=-68+s*61
+ c.fillStyle=sheen(-19,19,'#9b351c','#ff921a','#ffe97d','#ffbf22','#db5913');c.fillRect(-21,y,42,76)
+ c.fillStyle='#ffefa3';c.beginPath();c.ellipse(0,y,20,2,0,0,7);c.fill()
+ for(let i=0;i<36;i++){
+  let h=-12-(i*13+t*(8+i%6))%58
+  if(h>y){c.fillStyle='#ffffcecf';c.beginPath();c.arc(14*Math.sin(i*9),h,.35+i%4*.16,0,7);c.fill()}
+ }
+ c.restore()
+ paint('M-17 -77 Q-17 -27 -8 -18 Q-14 -34 -13 -78Z','#ffffffb0')
+ paint('M16 -73 Q16 -40 12 -31M-20 -82 Q0 -76 20 -82',null,'#fff9',1.4)
+ for(let i=0;i<4;i++){
+  c.save();c.translate(i*1.6,10+i*10);c.rotate(-.08)
+  paint('M27 -4 Q35 5 25 7 L0 7 Q-11 6 -7 -3 Q-5 -7 3 -6Z',skin,'#8a3543',1)
+  paint('M-5 -3 Q-3 -5 2 -4 L3 2 Q-4 4 -5 -3','#ffd0a4')
+  c.restore()
+ }
+ paint('M34 25 Q31 4 13 -4 Q1 -6 5 5 L20 19 Q14 39 30 47',skin,'#923646')
+ paint('M7 3 Q6 -4 14 0 L18 4 L12 8Z','#ffcca6')
+ paint('M4 62 L49 47 L95 200 H26Z',sheen(10,66,'#291c55','#7752b5','#432679','#211844'),'#20173c',2)
+ paint('M4 62 L49 47 L52 55 L6 70Z','#cfa3ff')
+ c.restore()
+}
 const fox='<div class="hero"><svg viewBox="0 0 68 80"><g stroke="#28193b" stroke-width="3" stroke-linejoin="round"><path fill="#f88538" d="M43 69Q68 73 65 43Q47 47 43 69"/><path fill="#fff5c9" d="M64 54L56 48L65 43Z"/><path fill="#211c45" d="M20 53H45L49 77H35L32 69L29 77H16Z"/><path fill="#49d6bd" d="M23 41L12 62L22 65L26 59H42L48 65L55 60L43 41Z"/><path fill="#ffac46" d="M7 33L10 3L26 16H42L57 3L60 32L65 37L43 51H25L3 37Z"/><path fill="#fff1d2" stroke="none" d="M7 36Q21 27 34 39Q47 27 61 36L42 49H25Z"/><path d="M21 27v6m25-6v6M31 38h6l-3 3Z" stroke-linecap="round"/><path fill="#f65480" d="M18 45Q34 51 49 45L47 53Q33 59 19 53Z"/></g></svg></div>'
 const demo=['La Estrella','El Faro','La Terraza','Luna Roja','Punto Sur','La Verbena'].map((name,i)=>({name,id:'d'+i,x:[48,77,21,76,23,48][i],y:[39,28,30,55,61,68][i]}))
 let gps=false,bars=demo,selected=demo[0],busy=false,playing=false,done=new Set(),session=0
@@ -126,6 +182,7 @@ function badge(b){
  return el
 }
 function drawPins(){
+ place3D()
  if(gps){if(!layer)return;layer.clearLayers();let placed=[];for(let b of [selected,...bars].filter(Boolean)){let pt=map.latLngToLayerPoint(b);if(placed.some(q=>Math.abs(pt.x-q.x)<85&&Math.abs(pt.y-q.y)<78))continue;placed.push(pt);L.marker(b,{icon:L.divIcon({html:badge(b),className:'place',iconSize:[0,0]})}).addTo(layer)}return}
  let hero=$('pins').querySelector('.hero')
  if(!hero){$('pins').innerHTML=fox;hero=$('pins').firstChild;hero.style.left='49%';hero.style.top='53%'}
@@ -156,7 +213,7 @@ function update(){
  $('go').disabled=busy||(!finished&&(!b||ok||(gps&&!ready())))
  $('go').textContent=finished?'Nueva partida':gps?'Jugar aquí':'Ir al bar  →'
 }
-$('next').onclick=()=>{if(gps&&!pos){let point=map.getCenter();map.setView(point,Math.max(16,map.getZoom()));search(point);update();return}let start=bars.indexOf(selected);for(let i=1;i<=bars.length;i++){selected=bars[(start+i)%bars.length];if(!done.has(selected.id))break}if(gps){follow=false;map.panTo(selected)}render()}
+$('next').onclick=()=>{if(gps&&!pos){let point=world?.getCenter()||map.getCenter();fly(point,Math.max(15,world?.getZoom()||15));map.setView(point,Math.max(16,map.getZoom()));search(point);update();return}let start=bars.indexOf(selected);for(let i=1;i<=bars.length;i++){selected=bars[(start+i)%bars.length];if(!done.has(selected.id))break}if(gps){follow=false;map.panTo(selected);fly(selected,17)}render()}
 $('go').onclick=()=>{
  audioStart()
  if(gps){if(!pos)$('privacy').showModal();else if(ready())startGame();return}
@@ -175,7 +232,7 @@ function startGame(){
  $('tries').textContent='♥ ♥ ♥';$('tip').textContent='Toca la copa dentro del círculo'
  tone(520);resize();animation=requestAnimationFrame(frame)
 }
-function resize(){W=Math.round(H*root.clientWidth/root.clientHeight);c.canvas.width=W;c.canvas.height=H;town()}
+function resize(){W=Math.round(H*root.clientWidth/root.clientHeight);c.canvas.width=W*3;c.canvas.height=H*3;c.setTransform(3,0,0,3,0,0);town()}
 onresize=resize
 function frame(ms){
  if(!playing)return
@@ -241,7 +298,7 @@ $('layer').textContent=!covered?'Foto: solo España':photo?'Ver callejero':'Ver 
 $('layer').disabled=!covered
 }
 $('layer').onclick=()=>{aerial=!aerial;try{localStorage.setItem('vista',aerial?'aire':'calles')}catch{};showLayer()}
-$('center').onclick=()=>{follow=true;if(pos)map.setView(pos,Math.max(map.getZoom(),18))}
+$('center').onclick=()=>{follow=true;if(pos){map.setView(pos,Math.max(map.getZoom(),18));fly(pos,17)}}
 // Fuera de España el IGN responde con una imagen lisa, que apenas pesa 1 KB
 async function coverage(p,id){
 try{
@@ -273,7 +330,7 @@ if(s.name===street)current=Math.min(current,d)
 // Evita saltar de una calle a otra en las esquinas por el ruido del GPS
 if(street&&current<40&&current-near<6)best=street
 if(best!==street||!best){
-street=best
+street=best;markStreet()
 line.setLatLngs(best?streets.filter(s=>s.name===best).map(s=>s.points):[])
 }
 $('street').firstChild.textContent=street||(loading?'Buscando tu calle…':'Calle sin identificar')
@@ -307,15 +364,15 @@ function check(){
 function locate({coords:q}){
  const timestamp=Date.now()
  let p={lat:q.latitude,lng:q.longitude,acc:q.accuracy,speed:q.speed||0,timestamp}
- if(!pos){map.setView(p,18);follow=true;origin=null;attempt=0;bars=[];selected=null;error='';render()}
+ if(!pos){map.setView(p,18);fly(p,17);follow=true;origin=null;attempt=0;bars=[];selected=null;error='';render()}
  if(!fresh()||!anchor||dist(anchor,p)>9||p.speed>.8||p.acc>35){since=timestamp;anchor=p}
- latest=timestamp;pos=p;player.setLatLng(p);if(follow&&!playing)map.panTo(p)
+ latest=timestamp;pos=p;player.setLatLng(p);if(follow&&!playing){map.panTo(p);fly(p,world&&world.getZoom()<16?17:null)};if(world){if(model)model.setLngLat(coord(p));else place3D()}
  check();whereAmI()
 }
 $('mode').onclick=()=>{
  if(!gps){openMap();return}
  gps=false;session++;clearInterval(timer);if(watch!=null)navigator.geolocation.clearWatch(watch)
- map?.remove();map=layer=pos=origin=anchor=street=null;streets=[];loading=false;error=announced='';attempt=0
+ flat();map?.remove();map=layer=pos=origin=anchor=street=null;streets=[];loading=false;error=announced='';attempt=0
  $('map').hidden=$('tools').hidden=true;$('pins').hidden=false;bars=demo;load();selected=bars.find(b=>!done.has(b.id))||bars[0];render()
 }
 $('cancel').onclick=()=>$('privacy').close()
@@ -336,11 +393,14 @@ layers={
 foto:L.tileLayer(PHOTO,{maxZoom:20,attribution:osm+' · Foto PNOA <a href="https://www.scne.es">CC BY 4.0 scne.es</a>'}),
 nombres:L.tileLayer(LABELS,{maxZoom:20,zIndex:2}),
 calles:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:osm})}
+layers.foto.on('tileerror',()=>{if(id===session&&aerial){aerial=false;showLayer()}})
 showLayer();$('tools').hidden=false;whereAmI()
 line=L.polyline([],{color:'#ffda56',weight:14,opacity:.45,interactive:false}).addTo(map)
  layer=L.layerGroup().addTo(map);map.on('zoomend',drawPins);map.on('dragstart',()=>follow=false)
  player=L.marker([0,0],{icon:L.divIcon({html:fox,className:'place',iconSize:[0,0]}),interactive:false}).addTo(map)
  update()
+ $('three').disabled=false
+ start3D()
  }catch{if(id===session){error='No se pudo iniciar el mapa. Comprueba tu conexión.';update()}}
 }
 $('accept').onclick=()=>{
@@ -348,7 +408,7 @@ $('accept').onclick=()=>{
  if(!navigator.geolocation){error='GPS no disponible en este navegador.';update();return}
  let id=session;error='';clearInterval(timer)
  if(watch!=null)navigator.geolocation.clearWatch(watch)
- watch=navigator.geolocation.watchPosition(l=>{if(id===session)locate(l)},()=>{if(id===session){pos=null;whereAmI();error='Sin ubicación. Revisa los permisos GPS y vuelve a entrar.';check()}},{enableHighAccuracy:true,maximumAge:0,timeout:20000})
+ watch=navigator.geolocation.watchPosition(l=>{if(id===session)locate(l)},()=>{if(id===session){pos=null;place3D();whereAmI();error='Sin ubicación. Revisa los permisos GPS y vuelve a entrar.';check()}},{enableHighAccuracy:true,maximumAge:0,timeout:20000})
  let pending=false
  timer=setInterval(()=>{
  check()
@@ -359,5 +419,90 @@ $('accept').onclick=()=>{
  },500)
  update()
 }
+let world=null,model=null,markers=[],loadingGL,buildingTimer
+const coord=p=>[p.lng,p.lat]
+function flat(){
+ clearTimeout(buildingTimer)
+ if(world){
+  let p=world.getCenter()
+  map.setView(p,Math.round(world.getZoom()+1),{animate:false})
+  world.remove()
+ }
+ world=model=null;markers=[]
+ $('world').classList.remove('loaded');$('world').hidden=true;$('credit').hidden=true;$('three').textContent='Vista 3D'
+ $('map').style.visibility='';$('layer').hidden=false
+}
+function place3D(){
+ if(!world)return
+ let bottom=$('go').closest('footer').offsetTop
+ for(let m of markers)m.remove()
+ markers=[]
+ const used=[]
+ if(pos){
+  if(!model){
+   let el=document.createElement('div');el.innerHTML=fox;el.style.pointerEvents='none'
+   model=new maplibregl.Marker({element:el}).setLngLat(coord(pos)).addTo(world)
+  }
+  model.setLngLat(coord(pos));used.push(world.project(coord(pos)))
+ }else if(model){model.remove();model=null}
+ for(let b of [selected,...bars].filter(Boolean)){
+  let pt=world.project(coord(b))
+  if(pt.x<22||pt.y<185||pt.x>root.clientWidth-22||pt.y>bottom)continue
+  if(markers.length>=10)break
+  if(used.some(q=>Math.abs(pt.x-q.x)<87&&Math.abs(pt.y-q.y)<85)&&b!==selected)continue
+  used.push(pt)
+  let el=document.createElement('div'),pin=badge(b)
+  if(pos&&pt.dist(world.project(coord(pos)))<100)pin.style.marginTop='-83px'
+  el.append(pin)
+  markers.push(new maplibregl.Marker({element:el}).setLngLat(coord(b)).addTo(world))
+ }
+ markStreet()
+}
+function markStreet(){
+ let src=world?.getSource('current-street')
+ if(src)src.setData({type:'FeatureCollection',features:streets.filter(s=>s.name===street).map(s=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:s.points.map(coord)}}))})
+}
+function fly(p,zoom){
+ if(!world)return
+ if(!zoom&&dist(world.getCenter(),p)<3)return
+ world.easeTo({center:coord(p),zoom:zoom||world.getZoom(),duration:550})
+}
+async function start3D(){
+ let id=session
+ $('three').disabled=true;$('three').textContent='Cargando 3D…'
+ try{
+ const lib='https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl'
+ await (loadingGL??=Promise.all([asset('link',{rel:'stylesheet',href:lib+'.css'}),asset('script',{src:lib+'.js'})]).catch(e=>{loadingGL=null;throw e}))
+ if(id!==session||!gps)return
+ $('world').hidden=false
+ let view=world=new maplibregl.Map({container:'world',style:'https://tiles.openfreemap.org/styles/liberty',center:coord(map.getCenter()),zoom:Math.max(14,map.getZoom()-1),pitch:57,bearing:-22,maxPitch:70,attributionControl:false,canvasContextAttributes:{antialias:true}})
+ $('three').textContent='Volver a 2D';$('layer').hidden=true
+ function fallback(){
+  if(view!==world)return
+  flat();$('three').textContent='Reintentar 3D'
+ }
+ buildingTimer=setTimeout(()=>{if(view===world&&!$('world').classList.contains('loaded'))fallback()},25000)
+ view.on('webglcontextlost',fallback)
+ view.on('error',e=>{if(!view.getStyle()&&view===world)fallback()})
+ view.on('dragstart',()=>follow=false)
+ view.on('moveend',place3D)
+ view.on('load',()=>{
+  if(view!==world)return
+  clearTimeout(buildingTimer)
+  $('map').style.visibility='hidden';$('world').classList.add('loaded');$('credit').hidden=false
+  view.setLight({anchor:'map',position:[1.4,195,46],color:'#fff4df',intensity:.53})
+  if(view.getLayer('building-3d')){
+   view.setPaintProperty('building-3d','fill-extrusion-color',['interpolate',['linear'],['get','render_height'],0,'#ffefcc',15,'#edc3a7',35,'#b3c5dc',100,'#92b9cc'])
+   view.setPaintProperty('building-3d','fill-extrusion-opacity',.97)
+  }
+  view.addSource('current-street',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+  view.addLayer({id:'route-highlight',type:'line',source:'current-street',paint:{'line-color':'#17bfa2','line-width':9,'line-opacity':.75}})
+  place3D()
+ })
+ }catch(e){if(id===session){flat();$('three').textContent='Reintentar 3D'}}
+ finally{if(id===session)$('three').disabled=false}
+}
+$('three').onclick=()=>world?flat():start3D()
+
 resize();openMap()
 </script></html>
