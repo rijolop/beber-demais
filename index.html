@@ -352,16 +352,27 @@ $('street').firstChild.textContent=street||(loading?'Buscando tu calle…':'Call
 const BAR=/\b(bar|tabern\w*|tavern\w*|cervecer\S+|cervexer\S+|mes[oó]n|tasca|bodeg\S+|tapas?|pub|vinoteca|vermuter\S+|sidrer\S+|furancho)(?![\wáéíóúñ])/i
 const isBar=({tags:t})=>t.amenity!=='restaurant'||t.bar==='yes'||/tapas/.test(t.cuisine)||BAR.test(t.name)
 // Cada nombre corresponde al mismo objeto OSM. No se asigna el negocio más cercano.
+// Carballo: referencias de dirección y fichas comerciales en README.md.
+// Ignorar la referencia si el punto se ha desplazado o tiene un nombre en OSM.
+const carballo={
+ node5152420247:[43.2169477,-8.6964006,'Eduardo Pondal, 9','Cafetería Mar'],
+ node14039841660:[43.2113577,-8.6918312,'Fomento, 18','Bar Cafetería Tempo'],
+ node14532547713:[43.2092674,-8.692511,'Río Anllóns, 14','Mesón Lar A Anduriña'],
+ node5149769248:[43.2125165,-8.6899688,'Hórreo, 2'],
+ node5157705424:[43.21356,-8.6897681,'Colón, 6']
+}
 function resolveBar(e){
  const t=e.tags,point=e.center||e,id=e.type+e.id
  const keys=['name','name:es','name:gl','name:ca','name:eu','official_name','loc_name','short_name','alt_name','brand','name:en']
  const title=keys.map(k=>t[k]?.trim()).find(v=>v&&!/^(bar|pub|bar sin nombre|sin nombre|unknown|no name|cafetería)$/i.test(v))
- const address=[t['addr:street']||t['addr:place'],t['addr:housenumber']].filter(Boolean).join(' ')
+ const ref=carballo[id]
+ const match=ref&&dist({lat:ref[0],lng:ref[1]},{lat:point.lat,lng:point.lon})<8?ref:null
+ const address=[t['addr:street']||t['addr:place'],t['addr:housenumber']].filter(Boolean).join(' ')||match?.[2]
  let alias
  try{alias=localStorage.getItem('alias:'+id)}catch{}
  const type={pub:'Pub',cafe:'Cafetería',nightclub:'Discoteca',restaurant:'Restaurante'}[t.amenity]||'Bar'
  const fallback=address?type+' · '+address:type+' #'+id.slice(-5)
- return {id,lat:point.lat,lng:point.lon,name:title||alias||fallback,unknown:!title,alias,fallback}
+ return {id,lat:point.lat,lng:point.lon,name:title||alias||match?.[3]||fallback,unknown:!title&&(!match?.[3]||!!alias),alias,fallback,reference:match?.[3]}
 }
 let editing
 $('rename').onclick=()=>{
@@ -375,7 +386,8 @@ $('editName').onclose=()=>{
  try{if(value)localStorage.setItem('alias:'+editing.id,value)
  else localStorage.removeItem('alias:'+editing.id)}catch{}
  editing.alias=value
- editing.name=value||editing.fallback
+ editing.name=value||editing.reference||editing.fallback
+ editing.unknown=!editing.reference||!!value
  render()
 }
 
